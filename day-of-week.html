@@ -51,7 +51,8 @@
   .sw.r { background:#b9d3ee; }
   .bar:hover { filter:brightness(.9); }
   svg .bar.sel { fill:var(--accent) !important; }
-  .finder { margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--line); }
+  .finder { position:relative; margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--line); }
+  .fmeasure { position:absolute; left:0; right:0; visibility:hidden; pointer-events:none; }
   .frow { display:flex; gap:8px; }
   .frow select, .frow input { flex:1; min-width:0; padding:9px 8px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
   .frow input { max-width:76px; flex:none; }
@@ -240,7 +241,7 @@ function syncFinder() {
   const dt = new Date(Date.UTC(year, m, d)), exists = dt.getUTCMonth() === m;
   if (exists) $('fw').value = dt.getUTCDay();
   finder(false);
-  if (!exists) $('fout').insertAdjacentHTML('beforeend', `<div class="ferr">${d} ${MONTHS[m]} doesn't exist in ${year}, which isn't a leap year.</div>`);
+  if (!exists) $('fout').insertAdjacentHTML('beforeend', NOTE(d, m, year));
 }
 slider.addEventListener('input', render);
 $('prev').onclick = () => { slider.value = Math.max(1900, +slider.value - 1); render(); };
@@ -271,12 +272,7 @@ function matchingYears(W, d, m) {
   }
   return out;
 }
-function finder(auto) {
-  const W = +$('fw').value, d = +$('fd').value, m = +$('fm').value, out = $('fout');
-  if (!Number.isInteger(d) || d < 1 || d > MDAYS[m]) {
-    out.innerHTML = `<div class="ferr">${MONTHS[m]} has no day ${$('fd').value || '…'}.</div>`;
-    return;
-  }
+function finderHTML(W, d, m) {
   const line = (leap, label) => {
     const dd = DD[leap][m];
     return `<div>${label}${dd} ${MONTHS[m]} is a doomsday. MN = (${W} &minus; (${d} &minus; ${dd})) mod 7 = <b>${neededMN(W, d, m, leap)}</b></div>`;
@@ -286,16 +282,43 @@ function finder(auto) {
   else if (m === 1 && d === 29) work = line(1, 'Leap years only: ');
   else work = line(0, 'Non-leap years: ') + line(1, 'Leap years: ');
   const years = matchingYears(W, d, m);
-  const cur = +slider.value;
-  out.innerHTML = `<div class="fwork">${work}</div>` +
+  return { years, html: `<div class="fwork">${work}</div>` +
     `<div class="fyears">${years.length} years match &mdash; tap one to set the slider. ${LEG}</div>` +
-    `<div class="chips">${years.map(y => `<button class="chip ${isLeap(y) ? 'leap' : 'nl'}" data-y="${y}">${y}</button>`).join('')}</div>`;
+    `<div class="chips">${years.map(y => `<button class="chip ${isLeap(y) ? 'leap' : 'nl'}" data-y="${y}">${y}</button>`).join('')}</div>` };
+}
+// Reserve the tallest height this date can need (over all 7 weekdays) so the layout below never jumps while sliding years
+const heightCache = {};
+const NOTE = (d, m, year) => `<div class="ferr">${d} ${MONTHS[m]} doesn't exist in ${year}, which isn't a leap year.</div>`;
+function reserveFinderHeight(d, m) {
+  const box = document.querySelector('.finder'), out = $('fout'), key = `${d}|${m}|${box.clientWidth}`;
+  if (!(key in heightCache)) {
+    const probe = document.createElement('div');
+    probe.className = 'fmeasure';
+    box.appendChild(probe);
+    let max = 0;
+    for (let W = 0; W < 7; W++) { probe.innerHTML = finderHTML(W, d, m).html + (m === 1 && d === 29 ? NOTE(d, m, 2025) : ''); max = Math.max(max, probe.offsetHeight); }
+    probe.remove();
+    heightCache[key] = max;
+  }
+  out.style.minHeight = heightCache[key] + 'px';
+}
+function finder(auto) {
+  const W = +$('fw').value, d = +$('fd').value, m = +$('fm').value, out = $('fout');
+  if (!Number.isInteger(d) || d < 1 || d > MDAYS[m]) {
+    out.innerHTML = `<div class="ferr">${MONTHS[m]} has no day ${$('fd').value || '…'}.</div>`;
+    return;
+  }
+  reserveFinderHeight(d, m);
+  const { years, html } = finderHTML(W, d, m);
+  const cur = +slider.value;
+  out.innerHTML = html;
   out.querySelectorAll('.chip').forEach(c => c.onclick = () => { slider.value = c.dataset.y; render(); });
   if (auto && years.length) {
     slider.value = years.reduce((a, b) => Math.abs(b - cur) < Math.abs(a - cur) ? b : a);
   }
   renderCore();
 }
+addEventListener('resize', () => { if (finderReady) finder(false); });
 ['fw', 'fd', 'fm'].forEach(id => $(id).addEventListener('input', () => finder(true)));
 // Start from today's date, so the sheet opens on a worked example
 const now = new Date();
