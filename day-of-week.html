@@ -30,7 +30,7 @@
   .cwrap .ax { flex:none; }
   .scroller { flex:1; min-width:0; overflow-x:auto; }
   .scroller svg, .cwrap svg { display:block; }
-  .chart h2 { font-size:13px; margin:16px 0 4px; color:var(--ink); font-weight:600; }
+  .chart h2, .same h2 { font-size:13px; margin:16px 0 4px; color:var(--ink); font-weight:600; }
   .matches { font-size:13px; color:var(--muted); line-height:1.6; margin-top:6px; }
   .matches b { color:var(--accent); }
   .chart .cap { font-size:12px; color:var(--muted); text-align:center; margin-top:4px; }
@@ -53,6 +53,9 @@
   .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
   .chip { font-size:13px; padding:3px 9px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
   .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  .same { margin-top:20px; }
+  .same .cap { font-size:12px; color:var(--muted); margin:2px 0 0; }
+  .chip small { opacity:.7; margin-left:3px; }
   .ferr { margin-top:10px; color:#b3261e; font-size:14px; }
   .check { margin-top:16px; font-size:13px; color:var(--muted); text-align:center; }
 </style>
@@ -83,6 +86,11 @@
   <div class="result">
     <div class="box"><div class="lab">MN</div><div class="val" id="mn"></div></div>
     <div class="box"><div class="lab">Day</div><div class="day" id="day"></div></div>
+  </div>
+  <div class="same">
+    <h2 id="stitle"></h2>
+    <div class="cap" id="sdesc"></div>
+    <div class="chips" id="schips"></div>
   </div>
   <div class="chart">
     <h2>MN for every year, 1900 &ndash; 2099</h2>
@@ -140,6 +148,21 @@ function drawChart(year) {
   const sc2 = $('scroller2'); sc2.scrollLeft = list.indexOf(year) * MW + MW / 2 - sc2.clientWidth / 2;
 }
 
+function drawSame(year) {
+  const mn = mnOf(year), L = isLeap(year);
+  const list = [];
+  for (let y = 1900; y <= 2099; y++) if (mnOf(y) === mn && isLeap(y) === L) list.push(y);
+  const prev = list.filter(y => y < year).pop(), next = list.find(y => y > year);
+  const fmt = d => (d > 0 ? '+' : '\u2212') + Math.abs(d);
+  $('stitle').textContent = `Years with the same calendar as ${year}`;
+  $('sdesc').innerHTML = `Every date falls on the same weekday in these years. ` +
+    `Hop: ${prev ? `back <b>${fmt(prev - year)}</b> to ${prev}` : 'no earlier year'} &middot; ` +
+    `${next ? `forward <b>${fmt(next - year)}</b> to ${next}` : 'no later year'}. ` +
+    (L ? 'Leap years repeat every 28 years.' : 'Non-leap years repeat after 6, 11, 11 years.');
+  $('schips').innerHTML = list.map(y => `<button class="chip${y === year ? ' on' : ''}" data-y="${y}">${y}${y === year ? '' : `<small>${fmt(y - year)}</small>`}</button>`).join('');
+  $('schips').querySelectorAll('.chip').forEach(c => c.onclick = () => { slider.value = c.dataset.y; render(); });
+}
+
 function render() {
   const year = +slider.value;
   const x = year - 1900;
@@ -156,6 +179,7 @@ function render() {
   $('mn').textContent = mn;
   $('day').textContent = DAYS[mn];
   drawChart(year);
+  drawSame(year);
   document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', +c.dataset.y === year));
   // Independent check: real weekday of 4 April (a date after any leap day) in that year
   const real = new Date(Date.UTC(year, 3, 4)).getUTCDay();
