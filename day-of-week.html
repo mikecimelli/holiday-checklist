@@ -10,7 +10,7 @@
   * { box-sizing: border-box; }
   body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg); color:var(--ink);
          font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:16px; }
-  .card { width:100%; max-width:420px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px; }
+  .card { width:100%; max-width:520px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px; }
   h1 { font-size:14px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 12px; font-weight:600; }
   .year { font-size:56px; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; }
   input[type=range] { width:100%; margin:8px 0 4px; accent-color:var(--accent); }
@@ -25,6 +25,12 @@
   .box .lab { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
   .box .val { font-size:40px; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; }
   .box .day { font-size:24px; font-weight:700; color:var(--accent); line-height:48px; }
+  .chart { margin-top:20px; }
+  .chart svg { width:100%; height:auto; display:block; }
+  .chart .cap { font-size:12px; color:var(--muted); text-align:center; margin-top:4px; }
+  .bar { fill:#c9d3f7; cursor:pointer; }
+  .bar:hover { fill:#9db0f0; }
+  .bar.sel { fill:var(--accent); }
   .check { margin-top:16px; font-size:13px; color:var(--muted); text-align:center; }
 </style>
 </head>
@@ -46,6 +52,7 @@
     <div class="box"><div class="lab">MN</div><div class="val" id="mn"></div></div>
     <div class="box"><div class="lab">Day</div><div class="day" id="day"></div></div>
   </div>
+  <div class="chart"><svg id="chart" viewBox="0 0 480 190" role="img" aria-label="Bar chart of MN by year"></svg><div class="cap">MN by year (0 = Sun, 1 = Mon … 6 = Sat). Click a bar to jump to that year.</div></div>
   <div class="check" id="check"></div>
 </div>
 
@@ -53,6 +60,29 @@
 const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']; // 0 = Sun, 1 = Mon ...
 const $ = id => document.getElementById(id);
 const slider = $('slider');
+
+const mnOf = y => (3 + (y - 1900) + Math.floor((y - 1900) / 4)) % 7;
+function drawChart(year) {
+  const N = 28, L = 26, R = 6, T = 14, B = 22, W = 480, H = 190;
+  const start = Math.min(2099 - N + 1, Math.max(1900, year - N / 2));
+  const pw = W - L - R, ph = H - T - B, bw = pw / N;
+  let g = '';
+  for (let v = 0; v <= 6; v++) {
+    const y = T + ph - (v / 6) * ph;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#e3e1da"/><text x="${L - 6}" y="${y + 3}" font-size="9" text-anchor="end" fill="#6b6b66">${v}</text>`;
+  }
+  for (let i = 0; i < N; i++) {
+    const yr = start + i, v = mnOf(yr);
+    const h = (v / 6) * ph, x = L + i * bw, y = T + ph - h;
+    g += `<g data-y="${yr}"><title>${yr}: MN ${v} (${DAYS[v]})</title>` +
+         `<rect class="bar${yr === year ? ' sel' : ''}" x="${x + 1}" y="${y}" width="${bw - 2}" height="${Math.max(h, 0)}" rx="2"/>` +
+         `<rect x="${x}" y="${T}" width="${bw}" height="${ph}" fill="transparent" style="cursor:pointer"/></g>`;
+    if (i % 4 === 0 || yr === year) g += `<text x="${x + bw / 2}" y="${H - 8}" font-size="9" text-anchor="middle" fill="${yr === year ? '#2f5bea' : '#6b6b66'}" font-weight="${yr === year ? 700 : 400}">${yr}</text>`;
+  }
+  const c = $('chart');
+  c.innerHTML = g;
+  c.querySelectorAll('g[data-y]').forEach(el => el.onclick = () => { slider.value = el.dataset.y; render(); });
+}
 
 function render() {
   const year = +slider.value;
@@ -69,6 +99,7 @@ function render() {
   $('mod').textContent = `= ${mn}`;
   $('mn').textContent = mn;
   $('day').textContent = DAYS[mn];
+  drawChart(year);
   // Independent check: real weekday of 4 April (a date after any leap day) in that year
   const real = new Date(Date.UTC(year, 3, 4)).getUTCDay();
   $('check').textContent = `Check: 4 April ${year} really was a ${DAYS[real]} ${real === mn ? '✓' : '✗'}`;
