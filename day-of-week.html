@@ -43,11 +43,31 @@
   .bar:hover { fill:#9db0f0; }
   .bar.same { fill:#9db0f0; }
   .bar.sel { fill:var(--accent); }
+  .finder { margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--line); }
+  .frow { display:flex; gap:8px; }
+  .frow select, .frow input { flex:1; min-width:0; padding:9px 8px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
+  .frow input { max-width:76px; flex:none; }
+  .fwork { margin-top:12px; font:13px/1.6 ui-monospace,Menlo,Consolas,monospace; background:var(--bg); border-radius:8px; padding:10px 12px; }
+  .fwork div + div { margin-top:4px; }
+  .fyears { margin-top:10px; font-size:13px; color:var(--muted); }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+  .chip { font-size:13px; padding:3px 9px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  .ferr { margin-top:10px; color:#b3261e; font-size:14px; }
   .check { margin-top:16px; font-size:13px; color:var(--muted); text-align:center; }
 </style>
 </head>
 <body>
 <div class="card">
+  <div class="finder">
+    <h1>Find the year from a date</h1>
+    <div class="frow">
+      <select id="fw" aria-label="Day of the week"></select>
+      <input id="fd" type="number" min="1" max="31" value="4" aria-label="Day of the month">
+      <select id="fm" aria-label="Month"></select>
+    </div>
+    <div id="fout"></div>
+  </div>
   <h1>Year Magic Number</h1>
   <div class="year" id="year"></div>
   <input type="range" id="slider" min="1900" max="2099" value="1958">
@@ -136,6 +156,7 @@ function render() {
   $('mn').textContent = mn;
   $('day').textContent = DAYS[mn];
   drawChart(year);
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', +c.dataset.y === year));
   // Independent check: real weekday of 4 April (a date after any leap day) in that year
   const real = new Date(Date.UTC(year, 3, 4)).getUTCDay();
   $('check').textContent = `Check: 4 April ${year} really was a ${DAYS[real]} ${real === mn ? '✓' : '✗'}`;
@@ -148,6 +169,54 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') $('next').click();
 });
 render();
+
+// ---- Find the year from a date ----
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MDAYS = [31,29,31,30,31,30,31,31,30,31,30,31];
+// "Doomsday" dates: the date in each month that falls on the MN weekday. [non-leap, leap]
+const DD = [[3,28,14,4,9,6,11,8,5,10,7,12],[4,29,14,4,9,6,11,8,5,10,7,12]];
+const mod7 = n => ((n % 7) + 7) % 7;
+$('fw').innerHTML = DAYS.map((d, i) => `<option value="${i}">${d}</option>`).join('');
+$('fm').innerHTML = MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('');
+$('fw').value = 4; $('fm').value = 3;
+
+function neededMN(W, d, m, leap) { return mod7(W - (d - DD[leap][m])); }
+function matchingYears(W, d, m) {
+  const out = [];
+  for (let y = 1900; y <= 2099; y++) {
+    const L = isLeap(y) ? 1 : 0;
+    if (m === 1 && d === 29 && !L) continue;
+    if (mnOf(y) === neededMN(W, d, m, L)) out.push(y);
+  }
+  return out;
+}
+function finder(auto) {
+  const W = +$('fw').value, d = +$('fd').value, m = +$('fm').value, out = $('fout');
+  if (!Number.isInteger(d) || d < 1 || d > MDAYS[m]) {
+    out.innerHTML = `<div class="ferr">${MONTHS[m]} has no day ${$('fd').value || '…'}.</div>`;
+    return;
+  }
+  const line = (leap, label) => {
+    const dd = DD[leap][m];
+    return `<div>${label}${dd} ${MONTHS[m]} is a doomsday. MN = (${W} &minus; (${d} &minus; ${dd})) mod 7 = <b>${neededMN(W, d, m, leap)}</b></div>`;
+  };
+  let work;
+  if (m >= 2) work = line(0, '');
+  else if (m === 1 && d === 29) work = line(1, 'Leap years only: ');
+  else work = line(0, 'Non-leap years: ') + line(1, 'Leap years: ');
+  const years = matchingYears(W, d, m);
+  const cur = +slider.value;
+  out.innerHTML = `<div class="fwork">${work}</div>` +
+    `<div class="fyears">${years.length} years match &mdash; tap one to set the slider:</div>` +
+    `<div class="chips">${years.map(y => `<button class="chip" data-y="${y}">${y}</button>`).join('')}</div>`;
+  out.querySelectorAll('.chip').forEach(c => c.onclick = () => { slider.value = c.dataset.y; render(); });
+  if (auto && years.length) {
+    slider.value = years.reduce((a, b) => Math.abs(b - cur) < Math.abs(a - cur) ? b : a);
+  }
+  render();
+}
+['fw', 'fd', 'fm'].forEach(id => $(id).addEventListener('input', () => finder(true)));
+finder(false);
 </script>
 </body>
 </html>
