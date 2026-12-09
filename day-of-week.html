@@ -216,6 +216,10 @@ function finder(auto) {
   render();
 }
 ['fw', 'fd', 'fm'].forEach(id => $(id).addEventListener('input', () => finder(true)));
+// Start from today's date, so the sheet opens on a worked example
+const now = new Date();
+slider.value = Math.min(2099, Math.max(1900, now.getFullYear()));
+$('fw').value = now.getDay(); $('fd').value = now.getDate(); $('fm').value = now.getMonth();
 finder(false);
 </script>
 </body>
