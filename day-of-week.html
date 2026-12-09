@@ -35,6 +35,7 @@
   .matches b { color:var(--accent); }
   .chart .cap { font-size:12px; color:var(--muted); text-align:center; margin-top:4px; }
   .bar { fill:#c9d3f7; cursor:pointer; }
+  #chart2 .bar { stroke:#fff; stroke-width:1; }
   .bar:hover { fill:#9db0f0; }
   .bar.same { fill:#9db0f0; }
   .bar.sel { fill:var(--accent); }
@@ -64,7 +65,7 @@
     <div class="cwrap"><svg class="ax" id="axis" width="24" height="170"></svg><div class="scroller" id="scroller"><svg id="chart" height="170" role="img" aria-label="Bar chart of MN by year"></svg></div></div>
     <div class="cap">0 = Sun, 1 = Mon &hellip; 6 = Sat. Scroll sideways; click a bar to jump to that year.</div>
     <h2 id="mtitle"></h2>
-    <div class="scroller" id="scroller2"><svg id="chart2" height="64" role="img" aria-label="Years sharing the same MN"></svg></div>
+    <div class="scroller" id="scroller2"><svg id="chart2" height="70" role="img" aria-label="Years sharing the same MN"></svg></div>
     <div class="matches" id="matches"></div>
   </div>
   <div class="check" id="check"></div>
@@ -77,7 +78,6 @@ const slider = $('slider');
 
 const mnOf = y => (3 + (y - 1900) + Math.floor((y - 1900) / 4)) % 7;
 const BW = 14, N = 200, H1 = 170, T = 14, B = 22, PH = H1 - T - B;
-let syncing = false;
 function drawChart(year) {
   const mn = mnOf(year);
   let ax = '', g = '';
@@ -86,31 +86,29 @@ function drawChart(year) {
     ax += `<text x="18" y="${y + 3}" font-size="9" text-anchor="end" fill="#6b6b66">${v}</text>`;
     g += `<line x1="0" x2="${N * BW}" y1="${y}" y2="${y}" stroke="#e3e1da"/>`;
   }
-  let g2 = '', list = [];
+  let list = [];
   for (let i = 0; i < N; i++) {
     const yr = 1900 + i, v = mnOf(yr), x = i * BW, h = (v / 6) * PH, sel = yr === year;
     g += `<g data-y="${yr}"><title>${yr}: MN ${v} (${DAYS[v]})</title>` +
          `<rect class="bar${v === mn ? ' same' : ''}${sel ? ' sel' : ''}" x="${x + 1}" y="${T + PH - h}" width="${BW - 2}" height="${h}" rx="2"/>` +
          `<rect x="${x}" y="${T}" width="${BW}" height="${PH}" fill="transparent" style="cursor:pointer"/></g>`;
     if (yr % 4 === 0 || sel) g += `<text x="${x + BW / 2}" y="${H1 - 8}" font-size="9" text-anchor="middle" fill="${sel ? '#2f5bea' : '#6b6b66'}" font-weight="${sel ? 700 : 400}">${yr}</text>`;
-    if (v === mn) {
-      list.push(yr);
-      g2 += `<g data-y="${yr}" style="cursor:pointer"><title>${yr}</title><rect class="bar same${sel ? ' sel' : ''}" x="${x + 1}" y="8" width="${BW - 2}" height="30" rx="2"/>` +
-            `<text x="${x + BW / 2}" y="56" font-size="9" text-anchor="middle" fill="${sel ? '#2f5bea' : '#6b6b66'}" font-weight="${sel ? 700 : 400}">${yr}</text></g>`;
-    }
+    if (v === mn) list.push(yr);
   }
   $('axis').innerHTML = ax;
   const c = $('chart'); c.setAttribute('width', N * BW); c.innerHTML = g;
-  const c2 = $('chart2'); c2.setAttribute('width', N * BW); c2.innerHTML = g2;
+  const MW = 38, MH = 70;
+  const c2 = $('chart2'); c2.setAttribute('width', list.length * MW);
+  c2.innerHTML = list.map((yr, i) => { const sel = yr === year;
+    return `<g data-y="${yr}" style="cursor:pointer"><title>${yr}</title><rect class="bar same${sel ? ' sel' : ''}" x="${i * MW}" y="0" width="${MW}" height="${MH}"/>` +
+           `<text x="${i * MW + MW / 2}" y="${MH / 2 + 4}" font-size="11" font-weight="600" text-anchor="middle" fill="${sel ? '#fff' : '#1d1d1b'}" pointer-events="none">${yr}</text></g>`; }).join('');
   $('mtitle').textContent = `Years with MN ${mn} (${DAYS[mn]})`;
   $('matches').innerHTML = `${list.length} years: ` + list.map(y => y === year ? `<b>${y}</b>` : y).join(', ');
   document.querySelectorAll('g[data-y]').forEach(el => el.onclick = () => { slider.value = el.dataset.y; render(); });
   const sc = $('scroller'), target = (year - 1900) * BW + BW / 2 - sc.clientWidth / 2;
-  syncing = true; sc.scrollLeft = target; $('scroller2').scrollLeft = target;
-  setTimeout(() => syncing = false, 50);
+  sc.scrollLeft = target;
+  const sc2 = $('scroller2'); sc2.scrollLeft = list.indexOf(year) * MW + MW / 2 - sc2.clientWidth / 2;
 }
-$('scroller').addEventListener('scroll', () => { if (!syncing) $('scroller2').scrollLeft = $('scroller').scrollLeft; });
-$('scroller2').addEventListener('scroll', () => { if (!syncing) $('scroller').scrollLeft = $('scroller2').scrollLeft; });
 
 function render() {
   const year = +slider.value;
