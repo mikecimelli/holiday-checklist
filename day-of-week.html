@@ -41,7 +41,8 @@
   #chart2 .bar.leapm { fill:#a4d8ae; }
   #chart2 .bar.sel { fill:var(--accent); }
   .sw { display:inline-block; width:10px; height:10px; border-radius:2px; vertical-align:-1px; margin:0 4px 0 8px; }
-  .matches .lm { color:#2b7a43; }
+  .chip.lm { background:#a4d8ae; border-color:#7fbf8e; }
+  .chip.lm.on { background:var(--accent); border-color:var(--accent); }
   .bar:hover { fill:#ee6a5c; }
   .bar.same { fill:#ee6a5c; }
   .bar.sel { fill:var(--accent); }
@@ -163,7 +164,9 @@ function drawChart(year) {
            `<rect class="bar same${isLeap(yr) === selLeap ? ' leapm' : ''}${sel ? ' sel' : ''}" x="${i * MW}" y="20" width="${MW}" height="${MH}"/>` +
            `<text x="${i * MW + MW / 2}" y="${20 + MH / 2 + 4}" font-size="11" font-weight="600" text-anchor="middle" fill="${sel ? '#fff' : '#161616'}" pointer-events="none">${yr}</text></g>`; }).join('');
   $('mtitle').textContent = `Years with MN ${mn} (${DAYS[mn]})`;
-  $('matches').innerHTML = `${list.length} years: ` + list.map(y => y === year ? `<b>${y}</b>` : isLeap(y) === selLeap ? `<span class="lm">${y}</span>` : y).join(', ');
+  $('matches').innerHTML = `${list.length} years &mdash; tap one to jump to it:<div class="chips">` +
+    list.map(y => `<button class="chip${isLeap(y) === selLeap ? ' lm' : ''}${y === year ? ' on' : ''}" data-y="${y}">${y}</button>`).join('') + '</div>';
+  $('matches').querySelectorAll('.chip').forEach(c => c.onclick = () => { slider.value = c.dataset.y; render(); });
   document.querySelectorAll('g[data-y]').forEach(el => el.onclick = () => { slider.value = el.dataset.y; render(); });
   const sc = $('scroller'), target = (year - 1900) * BW + BW / 2 - sc.clientWidth / 2;
   sc.scrollLeft = target;
