@@ -53,6 +53,10 @@
   .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
   .chip { font-size:13px; padding:3px 9px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
   .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  .alt { margin:-8px 0 20px; padding:12px 16px; border:1px dashed var(--line); border-radius:10px; font-size:13px; line-height:1.6; color:var(--muted); }
+  .alt b { color:var(--ink); }
+  .alt .t { font-size:12px; text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px; }
+  .alt div + div { margin-top:6px; }
   .same { margin-top:20px; }
   .same .cap { font-size:12px; color:var(--muted); margin:2px 0 0; }
   .chip small { opacity:.7; margin-left:3px; }
@@ -82,6 +86,8 @@
     <div><span id="sum"></span><span id="tot"></span></div>
     <div><span id="modl"></span><span id="mod"></span></div>
   </div>
+
+  <div class="alt" id="alt"></div>
 
   <div class="result">
     <div class="box"><div class="lab">MN</div><div class="val" id="mn"></div></div>
@@ -163,6 +169,20 @@ function drawSame(year) {
   $('schips').querySelectorAll('.chip').forEach(c => c.onclick = () => { slider.value = c.dataset.y; render(); });
 }
 
+function drawAlt(year) {
+  const mn = mnOf(year), leap = isLeap(year);
+  let step;
+  if (year === 1900) step = '<b>Year step:</b> 1900 is the first year on the slider, so there is no earlier year to step from.';
+  else {
+    const prev = mnOf(year - 1), inc = leap ? 2 : 1;
+    step = `<b>Year step:</b> ${year - 1} had MN ${prev}. ${year} ${leap ? 'is a leap year, so +2' : 'is not a leap year, so +1'} &rarr; ${prev} + ${inc} = ${prev + inc}${prev + inc > 6 ? ` &rarr; mod 7 = ${mn}` : ''}.`;
+  }
+  const yy = year % 100, a = Math.floor(yy / 12), b = yy % 12, c = Math.floor(b / 4), base = year >= 2000 ? 2 : 3;
+  const sum = a + b + c, m12 = (sum % 7 + base) % 7;
+  const twelves = `<b>12s method:</b> last two digits ${yy}: ${yy} &divide; 12 = ${a} r ${b}, then ${b} &divide; 4 = ${c}. ${a} + ${b} + ${c} = ${sum}, mod 7 = ${sum % 7}, + ${base} (${year >= 2000 ? '2000s' : '1900s'} base) = ${sum % 7 + base}${sum % 7 + base > 6 ? ` &rarr; mod 7 = ${m12}` : ''}.`;
+  $('alt').innerHTML = `<div class="t">Two other ways to the same MN</div><div>${step}</div><div>${twelves}</div>`;
+}
+
 function render() {
   const year = +slider.value;
   const x = year - 1900;
@@ -179,6 +199,7 @@ function render() {
   $('mn').textContent = mn;
   $('day').textContent = DAYS[mn];
   drawChart(year);
+  drawAlt(year);
   drawSame(year);
   document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', +c.dataset.y === year));
   // Independent check: real weekday of 4 April (a date after any leap day) in that year
