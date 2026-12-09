@@ -207,7 +207,7 @@ function drawAlt(year) {
   $('alt').innerHTML = `<div class="t">Two other ways to the same MN</div><div>${step}</div><div>${twelves}</div>`;
 }
 
-function render() {
+function renderCore() {
   const year = +slider.value;
   const x = year - 1900;
   const q = Math.floor(x / 4);
@@ -229,6 +229,18 @@ function render() {
   // Independent check: real weekday of 4 April (a date after any leap day) in that year
   const real = new Date(Date.UTC(year, 3, 4)).getUTCDay();
   $('check').textContent = `Check: 4 April ${year} really was a ${DAYS[real]} ${real === mn ? '✓' : '✗'}`;
+}
+var finderReady = false;
+function render() { renderCore(); syncFinder(); }
+// Moving the year keeps the day and month in the finder and updates its weekday to match
+function syncFinder() {
+  if (!finderReady) return;
+  const year = +slider.value, d = +$('fd').value, m = +$('fm').value;
+  if (!(d >= 1 && d <= MDAYS[m])) return;
+  const dt = new Date(Date.UTC(year, m, d)), exists = dt.getUTCMonth() === m;
+  if (exists) $('fw').value = dt.getUTCDay();
+  finder(false);
+  if (!exists) $('fout').insertAdjacentHTML('beforeend', `<div class="ferr">${d} ${MONTHS[m]} doesn't exist in ${year}, which isn't a leap year.</div>`);
 }
 slider.addEventListener('input', render);
 $('prev').onclick = () => { slider.value = Math.max(1900, +slider.value - 1); render(); };
@@ -282,13 +294,14 @@ function finder(auto) {
   if (auto && years.length) {
     slider.value = years.reduce((a, b) => Math.abs(b - cur) < Math.abs(a - cur) ? b : a);
   }
-  render();
+  renderCore();
 }
 ['fw', 'fd', 'fm'].forEach(id => $(id).addEventListener('input', () => finder(true)));
 // Start from today's date, so the sheet opens on a worked example
 const now = new Date();
 slider.value = Math.min(2099, Math.max(1900, now.getFullYear()));
 $('fw').value = now.getDay(); $('fd').value = now.getDate(); $('fm').value = now.getMonth();
+finderReady = true;
 finder(false);
 </script>
 </body>
