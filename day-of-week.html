@@ -20,7 +20,7 @@
   .calc { margin:20px 0; padding:14px 16px; background:var(--bg); border-radius:10px; font:15px/1.7 ui-monospace,Menlo,Consolas,monospace; }
   .calc div { display:flex; justify-content:space-between; gap:8px; }
   .calc .k { color:var(--muted); }
-  .result { display:flex; gap:12px; }
+  .result { display:flex; gap:12px; margin-top:20px; }
   .box { flex:1; text-align:center; border:1px solid var(--line); border-radius:12px; padding:14px 8px; }
   .box .lab { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
   .box .val { font-size:40px; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; }
@@ -80,6 +80,11 @@
   <input type="range" id="slider" min="1900" max="2099" value="1958">
   <div class="btns"><button id="prev" aria-label="Previous year">&minus;</button><span>1900 &ndash; 2099</span><button id="next" aria-label="Next year">+</button></div>
 
+  <div class="result">
+    <div class="box"><div class="lab">MN</div><div class="val" id="mn"></div></div>
+    <div class="box"><div class="lab">Day</div><div class="day" id="day"></div></div>
+  </div>
+
   <div class="calc">
     <div><span class="k">years since 1900</span><span id="x"></span></div>
     <div><span class="k">&divide; 4, rounded down</span><span id="q"></span></div>
@@ -89,10 +94,6 @@
 
   <div class="alt" id="alt"></div>
 
-  <div class="result">
-    <div class="box"><div class="lab">MN</div><div class="val" id="mn"></div></div>
-    <div class="box"><div class="lab">Day</div><div class="day" id="day"></div></div>
-  </div>
   <div class="same">
     <h2 id="stitle"></h2>
     <div class="cap" id="sdesc"></div>
