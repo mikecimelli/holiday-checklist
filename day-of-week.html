@@ -237,7 +237,7 @@ function render() { renderCore(); syncFinder(); }
 function syncFinder() {
   if (!finderReady) return;
   const year = +slider.value, d = +$('fd').value, m = +$('fm').value;
-  if (!(d >= 1 && d <= MDAYS[m])) return;
+  if (!(d >= 1 && d <= MDAYS[m])) { finder(false); return; }
   const dt = new Date(Date.UTC(year, m, d)), exists = dt.getUTCMonth() === m;
   if (exists) $('fw').value = dt.getUTCDay();
   finder(false);
@@ -319,7 +319,9 @@ function finder(auto) {
   renderCore();
 }
 addEventListener('resize', () => { if (finderReady) finder(false); });
-['fw', 'fd', 'fm'].forEach(id => $(id).addEventListener('input', () => finder(true)));
+// Changing the weekday looks for a year; changing the day or month keeps the year and updates the weekday
+$('fw').addEventListener('input', () => finder(true));
+['fd', 'fm'].forEach(id => $(id).addEventListener('input', syncFinder));
 // Start from today's date, so the sheet opens on a worked example
 const now = new Date();
 slider.value = Math.min(2099, Math.max(1900, now.getFullYear()));
