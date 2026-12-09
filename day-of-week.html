@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year Magic Number</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --accent:#2f5bea; --line:#e3e1da; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg); color:var(--ink);
+         font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:16px; }
+  .card { width:100%; max-width:420px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px; }
+  h1 { font-size:14px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 12px; font-weight:600; }
+  .year { font-size:56px; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; }
+  input[type=range] { width:100%; margin:8px 0 4px; accent-color:var(--accent); }
+  .btns { display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:13px; }
+  button { border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 14px; font-size:18px; cursor:pointer; }
+  button:active { background:var(--bg); }
+  .calc { margin:20px 0; padding:14px 16px; background:var(--bg); border-radius:10px; font:15px/1.7 ui-monospace,Menlo,Consolas,monospace; }
+  .calc div { display:flex; justify-content:space-between; gap:8px; }
+  .calc .k { color:var(--muted); }
+  .result { display:flex; gap:12px; }
+  .box { flex:1; text-align:center; border:1px solid var(--line); border-radius:12px; padding:14px 8px; }
+  .box .lab { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  .box .val { font-size:40px; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; }
+  .box .day { font-size:24px; font-weight:700; color:var(--accent); line-height:48px; }
+  .check { margin-top:16px; font-size:13px; color:var(--muted); text-align:center; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Year Magic Number</h1>
+  <div class="year" id="year"></div>
+  <input type="range" id="slider" min="1900" max="2099" value="1958">
+  <div class="btns"><button id="prev" aria-label="Previous year">&minus;</button><span>1900 &ndash; 2099</span><button id="next" aria-label="Next year">+</button></div>
+
+  <div class="calc">
+    <div><span class="k">years since 1900</span><span id="x"></span></div>
+    <div><span class="k">&divide; 4, rounded down</span><span id="q"></span></div>
+    <div><span id="sum"></span><span id="tot"></span></div>
+    <div><span id="modl"></span><span id="mod"></span></div>
+  </div>
+
+  <div class="result">
+    <div class="box"><div class="lab">MN</div><div class="val" id="mn"></div></div>
+    <div class="box"><div class="lab">Day</div><div class="day" id="day"></div></div>
+  </div>
+  <div class="check" id="check"></div>
+</div>
+
+<script>
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']; // 0 = Sun, 1 = Mon ...
+const $ = id => document.getElementById(id);
+const slider = $('slider');
+
+function render() {
+  const year = +slider.value;
+  const x = year - 1900;
+  const q = Math.floor(x / 4);
+  const tot = 2 + x + q;
+  const mn = tot % 7;
+  $('year').textContent = year;
+  $('x').textContent = x;
+  $('q').textContent = q;
+  $('sum').textContent = `2 + ${x} + ${q}`;
+  $('tot').textContent = `= ${tot}`;
+  $('modl').textContent = `${tot} mod 7`;
+  $('mod').textContent = `= ${mn}`;
+  $('mn').textContent = mn;
+  $('day').textContent = DAYS[mn];
+  // Independent check: real weekday of 3 April (a date after any leap day) in that year
+  const real = new Date(Date.UTC(year, 3, 3)).getUTCDay();
+  $('check').textContent = `Check: 3 April ${year} really was a ${DAYS[real]} ${real === mn ? '✓' : '✗'}`;
+}
+slider.addEventListener('input', render);
+$('prev').onclick = () => { slider.value = Math.max(1900, +slider.value - 1); render(); };
+$('next').onclick = () => { slider.value = Math.min(2099, +slider.value + 1); render(); };
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') $('prev').click();
+  if (e.key === 'ArrowRight') $('next').click();
+});
+render();
+</script>
+</body>
+</html>
