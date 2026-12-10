@@ -59,6 +59,9 @@
   .matches b { color:var(--accent); }
   .cap { font-size:12px; color:var(--muted); margin:4px 0 0; }
   .chart-cap { text-align:center; }
+  .help { width:20px; height:20px; min-width:0 !important; min-height:0 !important; padding:0 !important; border-radius:50%; font-size:12px !important; font-weight:700; line-height:1; border:1.5px solid #161616; background:#fffdf5; color:var(--ink); margin-left:6px; flex:none; vertical-align:middle; cursor:pointer; }
+  .help[aria-expanded="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .helptext[hidden] { display:none; }
   .bar { fill:#f7e39b; cursor:pointer; }
   .bar.leap { fill:#bfe6c7; }
   .bar.nl { fill:#d9e8f6; }
@@ -96,7 +99,7 @@
   .chip { font-size:13px; padding:6px 12px; min-height:32px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
   .chip.leap { background:#bfe6c7; border-color:#7fbf8e; }
   .chip.nl { background:#dcebf8; border-color:#a9c8e6; }
-  .chip.alt { border-style:dashed; opacity:.8; }
+  .chip.diffcal { border-style:dashed; opacity:.8; border-radius:10px; }
   .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
   .alt { margin:6px 0 0; padding:12px 16px; border:1px dashed var(--line); border-radius:10px; font-size:13px; line-height:1.6; color:var(--muted); }
   .alt b { color:var(--ink); }
@@ -136,8 +139,8 @@
   <div class="btns"><button id="prev" aria-label="Previous year">&minus;</button><div class="mid"><input id="yearbox" type="number" min="1900" max="2099" aria-label="Year, 1900 to 2099" title="Type a year from 1900 to 2099 and press Enter"><button id="today" class="small">Today</button></div><button id="next" aria-label="Next year">+</button></div>
 
   <div class="result">
-    <div class="box"><div class="lab">Magic number</div><div class="val" id="mn"></div><div class="hint">this year's MN</div></div>
-    <div class="box"><div class="lab">MN day</div><div class="day" id="day"></div><div class="hint">weekday of this year's &ldquo;doomsday&rdquo; dates: 4/4, 6/6, 8/8, 10/10, 12/12</div></div>
+    <div class="box"><div class="lab">Magic number<button class="help" data-help="h-mn" aria-expanded="false" aria-label="What is the magic number?">?</button></div><div class="val" id="mn"></div><div class="hint helptext" id="h-mn" hidden>(3 + years since 1900 + leap days since 1900) mod 7. It is the weekday of this year&rsquo;s &ldquo;doomsday&rdquo; dates, counting 0 = Sunday up to 6 = Saturday.</div></div>
+    <div class="box"><div class="lab">MN day<button class="help" data-help="h-day" aria-expanded="false" aria-label="What is the MN day?">?</button></div><div class="day" id="day"></div><div class="hint helptext" id="h-day" hidden>The weekday of this year&rsquo;s &ldquo;doomsday&rdquo; dates: 4/4, 6/6, 8/8, 10/10, 12/12, 9/5, 5/9, 11/7, 7/11. Count from the nearest one to find any date.</div></div>
   </div>
 
   <div class="actions"><button id="copy" class="small">Copy result</button><span class="cap" id="copied"></span></div>
@@ -155,15 +158,15 @@
   </details>
 
   <details class="sec" open>
-    <summary id="stitle"></summary>
-    <div class="cap" id="sdesc"></div>
+    <summary><span id="stitle"></span><button class="help" data-help="sdesc" aria-expanded="false" aria-label="Explain the pills">?</button></summary>
+    <div class="cap helptext" id="sdesc" hidden></div>
     <div class="chips" id="schips"></div>
   </details>
 
   <details class="sec" open>
-    <summary>MN for every year, 1900 &ndash; 2099</summary>
+    <summary>MN for every year, 1900 &ndash; 2099<button class="help" data-help="chartnote" aria-expanded="false" aria-label="Explain the chart">?</button></summary>
     <div class="cwrap"><svg class="ax" id="axis" width="24" height="170"></svg><div class="scroller" id="scroller"><svg id="chart" height="170" role="img" aria-label="Bar chart of MN by year"></svg></div></div>
-    <div class="cap chart-cap">0 = Sun, 1 = Mon &hellip; 6 = Sat. Scroll sideways; click a bar to jump to that year. Darker bars share the selected year&rsquo;s MN.</div>
+    <div class="cap chart-cap helptext" id="chartnote" hidden>0 = Sun, 1 = Mon &hellip; 6 = Sat. Scroll sideways; click a bar to jump to that year. Darker bars share the selected year&rsquo;s MN.</div>
   </details>
   <details class="sec" id="s-prac">
     <summary>Practice: guess the weekday</summary>
@@ -223,7 +226,7 @@ function drawSame(year) {
     `Hop to an identical calendar: ${prev ? `back <b>${fmt(prev - year)}</b> to ${prev}` : 'no earlier year'} &middot; ${next ? `forward <b>${fmt(next - year)}</b> to ${next}` : 'no later year'}. ` +
     `${L ? 'Leap years repeat every 28 years.' : 'Non-leap years repeat after 6, 11, 11 years.'}<br>` +
     `Gaps between years with this MN: <b>${gaps.slice(gi, gi + 4).join(', ')}</b>, repeating every 28 years.`;
-  $('schips').innerHTML = list.map(y => `<button class="chip ${isLeap(y) ? 'leap' : 'nl'}${isLeap(y) === L ? '' : ' alt'}${y === year ? ' on' : ''}" data-y="${y}" title="${y}${isLeap(y) ? ' (leap year)' : ''}">${y}${y === year ? '' : `<small>${fmt(y - year)}</small>`}</button>`).join('');
+  $('schips').innerHTML = list.map(y => `<button class="chip ${isLeap(y) ? 'leap' : 'nl'}${isLeap(y) === L ? '' : ' diffcal'}${y === year ? ' on' : ''}" data-y="${y}" title="${y}${isLeap(y) ? ' (leap year)' : ''}">${y}${y === year ? '' : `<small>${fmt(y - year)}</small>`}</button>`).join('');
   $('schips').querySelectorAll('.chip').forEach(c => c.onclick = () => { slider.value = c.dataset.y; render(); });
 }
 
@@ -303,6 +306,13 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') $('prev').click();
   if (e.key === 'ArrowRight') $('next').click();
 });
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.help');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const t = document.getElementById(b.dataset.help), open = t.hidden;
+  t.hidden = !open; b.setAttribute('aria-expanded', open ? 'true' : 'false');
+}, true);
 function goToYear(v) { const y = Math.round(+v); if (!Number.isFinite(y)) { render(); return; } slider.value = Math.min(2099, Math.max(1900, y)); render(); }
 $('yearbox').addEventListener('change', () => goToYear($('yearbox').value));
 $('yearbox').addEventListener('keydown', e => { if (e.key === 'Enter') { goToYear($('yearbox').value); $('yearbox').blur(); } });
