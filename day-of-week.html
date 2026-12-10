@@ -35,7 +35,7 @@
   .pbtns button.right { background:#bfe6c7; border-color:#7fbf8e; opacity:1; font-weight:700; }
   .pbtns button.wrong { background:#f9d6d0; border-color:#d9776a; opacity:1; }
   .pq { font-size:17px; margin-top:8px; }
-  .pfb { font-size:13px; line-height:1.6; color:var(--muted); background:#fffdf5; border:1px dashed var(--line); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
+  .pfb { font-size:13px; line-height:1.6; color:var(--muted); background:#fffdf5; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
   .pfb b { color:var(--ink); }
   .pfb .verdict { font-size:15px; font-weight:700; color:var(--ink); }
   .pfb .verdict.ok { color:#2b7a43; } .pfb .verdict.no { color:#b3261e; }
@@ -100,9 +100,9 @@
   .chip.leap { background:#bfe6c7; border-color:#7fbf8e; }
   .chip.nl { background:#dcebf8; border-color:#a9c8e6; }
   .chip.nl.g11 { background:#c3d9f4; border-color:#8fb1df; }
-  .chip.diffcal { border-style:dashed; opacity:.8; border-radius:999px; }
+  .chip.diffcal { opacity:.65; }
   .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
-  .alt { margin:0 0 6px; padding:12px 16px; border:1px dashed var(--line); border-radius:10px; font-size:13px; line-height:1.6; color:var(--muted); }
+  .alt { margin:0 0 6px; padding:12px 16px; border:1px solid var(--line); border-radius:10px; font-size:13px; line-height:1.6; color:var(--muted); }
   .alt b { color:var(--ink); }
   .alt div + div { margin-top:6px; }
   .chip small { opacity:.7; margin-left:3px; }
@@ -225,7 +225,7 @@ function drawSame(year) {
   const gi = Math.max(0, Math.min(list.indexOf(year), gaps.length - 4));
   $('sdesc').innerHTML =
     `<b>Colours:</b> green = leap year (always 5 years after the previous year with the same MN); light blue = 6 years after the previous; deeper blue = 11 years after.<br>` +
-    `<b>Solid pills</b> have exactly the same calendar as ${year}. <b>Dashed pills</b> are ${L ? 'non-leap' : 'leap'} years where this date falls on the same weekday, but January and February differ from ${year} because ${year} ${L ? 'is' : 'is not'} a leap year.<br>` +
+    `<b>Full-colour pills</b> have exactly the same calendar as ${year}. <b>Faded pills</b> are ${L ? 'non-leap' : 'leap'} years where this date falls on the same weekday, but January and February differ from ${year} because ${year} ${L ? 'is' : 'is not'} a leap year.<br>` +
     `Hop to an identical calendar: ${prev ? `back <b>${fmt(prev - year)}</b> to ${prev}` : 'no earlier year'} &middot; ${next ? `forward <b>${fmt(next - year)}</b> to ${next}` : 'no later year'}. ` +
     `${L ? 'Leap years repeat every 28 years.' : 'Non-leap years repeat after 6, 11, 11 years.'}<br>` +
     `Gaps between years with MN ${mn}: <b>${gaps.slice(gi, gi + 4).join(', ')}</b>, repeating every 28 years.`;
