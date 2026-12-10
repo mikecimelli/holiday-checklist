@@ -70,7 +70,7 @@
   #chart2 .bar.sel { fill:var(--accent); }
   .sw { display:inline-block; width:10px; height:10px; border-radius:2px; vertical-align:-1px; margin:0 4px 0 8px; }
   .sw:first-child { margin-left:0; }
-  .sw.g { background:#8fd0a0; }
+  .sw.g { background:repeating-linear-gradient(135deg,rgba(255,255,255,.7) 0 2px,transparent 2px 4px),#8fd0a0; }
   .sw.r { background:#b9d3ee; }
   .bar:hover { filter:brightness(.9); }
   svg .bar.sel { fill:var(--accent) !important; }
@@ -98,7 +98,7 @@
   .fyears { margin-top:10px; font-size:13px; color:var(--muted); }
   .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
   .chip { font-size:13px; padding:6px 12px; min-height:32px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
-  .chip.leap { background:#bfe6c7; border-color:#7fbf8e; }
+  .chip.leap { background:repeating-linear-gradient(135deg,rgba(255,255,255,.7) 0 3px,transparent 3px 6px),#bfe6c7; border-color:#7fbf8e; }
   .chip.nl { background:#dcebf8; border-color:#a9c8e6; }
   .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
   .alt { margin:6px 0 0; padding:12px 16px; border:1px dashed var(--line); border-radius:10px; font-size:13px; line-height:1.6; color:var(--muted); }
@@ -196,7 +196,7 @@ const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 const BW = 14, N = 200, H1 = 170, T = 14, B = 22, PH = H1 - T - B;
 function drawChart(year) {
   const mn = mnOf(year);
-  let ax = '', g = '';
+  let ax = '', g = '<defs><pattern id="stripe1" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.2" height="6" fill="rgba(255,255,255,.7)"/></pattern></defs>';
   for (let v = 0; v <= 6; v++) {
     const y = T + PH - (v / 6) * PH;
     ax += `<text x="18" y="${y + 3}" font-size="9" text-anchor="end" fill="#5a554c">${v}</text>`;
@@ -207,6 +207,7 @@ function drawChart(year) {
     const yr = 1900 + i, v = mnOf(yr), x = i * BW, h = (v / 6) * PH, sel = yr === year;
     g += `<g data-y="${yr}"><title>${yr}: MN ${v} (${DAYS[v]})</title>` +
          `<rect class="bar ${isLeap(yr) ? 'leap' : 'nl'}${v === mn ? ' same' : ''}${sel ? ' sel' : ''}" x="${x + 1}" y="${T + PH - h}" width="${BW - 2}" height="${h}" rx="2"/>` +
+         (isLeap(yr) ? `<rect x="${x + 1}" y="${T + PH - h}" width="${BW - 2}" height="${h}" rx="2" fill="url(#stripe1)" pointer-events="none"/>` : '') +
          `<rect x="${x}" y="${T}" width="${BW}" height="${PH}" fill="transparent" style="cursor:pointer"/></g>`;
     if ((yr % 4 === 0 && Math.abs(yr - year) >= 2) || sel) g += `<text x="${x + BW / 2}" y="${H1 - 8}" font-size="9" text-anchor="middle" fill="${sel ? '#1b4fa0' : '#5a554c'}" font-weight="${sel ? 700 : 400}">${yr}</text>`;
     if (v === mn) list.push(yr);
@@ -215,9 +216,10 @@ function drawChart(year) {
   const c = $('chart'); c.setAttribute('width', N * BW); c.innerHTML = g;
   const MW = 38, MH = 70;
   const c2 = $('chart2'); c2.setAttribute('width', list.length * MW);
-  c2.innerHTML = list.map((yr, i) => { const sel = yr === year;
+  c2.innerHTML = '<defs><pattern id="stripe2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.2" height="6" fill="rgba(255,255,255,.7)"/></pattern></defs>' + list.map((yr, i) => { const sel = yr === year;
     return `<g data-y="${yr}" style="cursor:pointer"><title>${yr}</title><text x="${i * MW + MW / 2}" y="13" font-size="11" text-anchor="middle" fill="${sel ? '#1b4fa0' : '#5a554c'}" font-weight="${sel ? 700 : 400}" pointer-events="none">${i ? '+' + (yr - list[i - 1]) : '–'}</text>` +
            `<rect class="bar ${isLeap(yr) ? 'leap' : 'nl'}${sel ? ' sel' : ''}" x="${i * MW}" y="20" width="${MW}" height="${MH}"/>` +
+           (isLeap(yr) ? `<rect x="${i * MW}" y="20" width="${MW}" height="${MH}" fill="url(#stripe2)" pointer-events="none"/>` : '') +
            `<text x="${i * MW + MW / 2}" y="${20 + MH / 2 + 4}" font-size="11" font-weight="600" text-anchor="middle" fill="${sel ? '#fff' : '#161616'}" pointer-events="none">${yr}</text></g>`; }).join('');
   $('mtitle').textContent = `Years with MN ${mn} (${DAYS[mn]})`;
   document.querySelectorAll('g[data-y]').forEach(el => el.onclick = () => { slider.value = el.dataset.y; render(); });
@@ -276,9 +278,23 @@ function renderCore() {
   drawAlt(year);
   drawSame(year);
   document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', +c.dataset.y === year));
-  // Independent check: real weekday of 4 April (a date after any leap day) in that year
-  const real = new Date(Date.UTC(year, 3, 4)).getUTCDay();
-  $('check').textContent = `Check: 4 April ${year} really was a ${DAYS[real]} ${real === mn ? '✓' : '✗'}`;
+  // Independent check of the chosen date against the real calendar (falls back to 4 April if the date doesn't exist this year)
+  let msg = null;
+  if (finderReady) {
+    const d = +$('fd').value, m = +$('fm').value;
+    if (Number.isInteger(d) && d >= 1 && d <= MDAYS[m]) {
+      const dt = new Date(Date.UTC(year, m, d));
+      if (dt.getUTCMonth() === m) {
+        const calc = mod7(mn + d - DD[isLeap(year) ? 1 : 0][m]), real = dt.getUTCDay();
+        msg = `Check: the method gives ${DAYS[calc]} for ${d} ${MONTHS[m]} ${year}; the real calendar says ${DAYS[real]} ${calc === real ? '\u2713' : '\u2717'}`;
+      }
+    }
+  }
+  if (!msg) {
+    const real = new Date(Date.UTC(year, 3, 4)).getUTCDay();
+    msg = `Check: 4 April ${year} really was a ${DAYS[real]} ${real === mn ? '\u2713' : '\u2717'}`;
+  }
+  $('check').textContent = msg;
 }
 var finderReady = false;
 function render() { renderCore(); syncFinder(); }
@@ -286,7 +302,7 @@ function render() { renderCore(); syncFinder(); }
 function syncFinder() {
   if (!finderReady) return;
   const year = +slider.value, d = +$('fd').value, m = +$('fm').value;
-  if (!(d >= 1 && d <= MDAYS[m])) { finder(false); return; }
+  if (!(d >= 1 && d <= MDAYS[m])) { finder(false); renderCore(); return; }
   const dt = new Date(Date.UTC(year, m, d)), exists = dt.getUTCMonth() === m;
   if (exists) $('fw').value = dt.getUTCDay();
   finder(false);
