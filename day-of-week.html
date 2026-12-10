@@ -60,13 +60,16 @@
   .cap { font-size:12px; color:var(--muted); margin:4px 0 0; }
   .chart-cap { text-align:center; }
   .help { width:20px; height:20px; min-width:0 !important; min-height:0 !important; padding:0 !important; border-radius:50%; font-size:12px !important; font-weight:700; line-height:1; border:1.5px solid #161616; background:#fffdf5; color:var(--ink); margin-left:6px; flex:none; vertical-align:middle; cursor:pointer; }
+  .actions .help { margin-left:0; }
   .help[aria-expanded="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
   .helptext[hidden] { display:none; }
   .bar { fill:#f7e39b; cursor:pointer; }
   .bar.leap { fill:#bfe6c7; }
-  .bar.nl { fill:#d9e8f6; }
+  .bar.nl { fill:#dcebf8; }
+  .bar.nl.g11 { fill:#c3d9f4; }
   .bar.same.leap { fill:#5fb774; }
   .bar.same.nl { fill:#8db8e2; }
+  .bar.same.nl.g11 { fill:#6f9fd6; }
   .sw { display:inline-block; width:10px; height:10px; border-radius:2px; vertical-align:-1px; margin:0 4px 0 8px; }
   .sw:first-child { margin-left:0; }
   .sw.g { background:#8fd0a0; }
@@ -101,7 +104,7 @@
   .chip.nl.g11 { background:#c3d9f4; border-color:#8fb1df; }
   .chip.diffcal { border-style:dashed; opacity:.8; border-radius:999px; }
   .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
-  .alt { margin:6px 0 0; padding:12px 16px; border:1px dashed var(--line); border-radius:10px; font-size:13px; line-height:1.6; color:var(--muted); }
+  .alt { margin:0 0 6px; padding:12px 16px; border:1px dashed var(--line); border-radius:10px; font-size:13px; line-height:1.6; color:var(--muted); }
   .alt b { color:var(--ink); }
   .alt div + div { margin-top:6px; }
   .chip small { opacity:.7; margin-left:3px; }
@@ -143,19 +146,17 @@
     <div class="box"><div class="lab">MN day</div><div class="day" id="day"></div></div>
   </div>
 
-  <div class="actions"><button id="copy" class="small">Copy result</button><span class="cap" id="copied"></span></div>
+  <div class="actions"><button id="copy" class="small">Copy result</button><button class="help" data-help="methods" aria-expanded="false" aria-label="Show the working and other methods">?</button><span class="cap" id="copied"></span></div>
 
-  <div class="calc">
-    <div><span class="k">years since 1900</span><span id="x"></span></div>
-    <div><span class="k">&divide; 4, rounded down</span><span id="q"></span></div>
-    <div><span id="sum"></span><span id="tot"></span></div>
-    <div><span id="modl"></span><span id="mod"></span></div>
-  </div>
-
-  <details class="sec" id="s-alt">
-    <summary>Two other ways to the same MN</summary>
+  <div class="helptext" id="methods" hidden>
+    <div class="calc">
+      <div><span class="k">years since 1900</span><span id="x"></span></div>
+      <div><span class="k">&divide; 4, rounded down</span><span id="q"></span></div>
+      <div><span id="sum"></span><span id="tot"></span></div>
+      <div><span id="modl"></span><span id="mod"></span></div>
+    </div>
     <div class="alt" id="alt"></div>
-  </details>
+  </div>
 
   <details class="sec" open>
     <summary><span id="stitle"></span><button class="help" data-help="sdesc" aria-expanded="false" aria-label="Explain the pills">?</button></summary>
@@ -166,7 +167,7 @@
   <details class="sec" open>
     <summary>MN for every year, 1900 &ndash; 2099<button class="help" data-help="chartnote" aria-expanded="false" aria-label="Explain the chart">?</button></summary>
     <div class="cwrap"><svg class="ax" id="axis" width="24" height="170"></svg><div class="scroller" id="scroller"><svg id="chart" height="170" role="img" aria-label="Bar chart of MN by year"></svg></div></div>
-    <div class="cap chart-cap helptext" id="chartnote" hidden>0 = Sun, 1 = Mon &hellip; 6 = Sat. Scroll sideways; click a bar to jump to that year. Darker bars share the selected year&rsquo;s MN.</div>
+    <div class="cap chart-cap helptext" id="chartnote" hidden>0 = Sun, 1 = Mon &hellip; 6 = Sat. Scroll sideways; click a bar to jump to that year. Bars are coloured like the pills: green = leap year, light blue = 6 years after the previous year with the same MN, deeper blue = 11 years after. Darker bars share the selected year&rsquo;s MN.</div>
   </details>
   <details class="sec" id="s-prac">
     <summary>Practice: guess the weekday</summary>
@@ -187,6 +188,16 @@ const slider = $('slider');
 
 const mnOf = y => (3 + (y - 1900) + Math.floor((y - 1900) / 4)) % 7;
 const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+// Gap (in years) from each year back to the previous year with the same MN; the 6-5-6-11 pattern repeats every 4 steps
+const PG = (() => {
+  const out = {};
+  for (let m = 0; m < 7; m++) {
+    const ys = []; for (let y = 1900; y <= 2099; y++) if (mnOf(y) === m) ys.push(y);
+    const gaps = ys.slice(1).map((y, i) => y - ys[i]);
+    ys.forEach((y, i) => out[y] = i > 0 ? y - ys[i - 1] : gaps[3]);
+  }
+  return out;
+})();
 const BW = 14, N = 200, H1 = 170, T = 14, B = 22, PH = H1 - T - B;
 function drawChart(year) {
   const mn = mnOf(year);
@@ -199,7 +210,7 @@ function drawChart(year) {
   for (let i = 0; i < N; i++) {
     const yr = 1900 + i, v = mnOf(yr), x = i * BW, h = (v / 6) * PH, sel = yr === year;
     g += `<g data-y="${yr}"><title>${yr}: MN ${v} (${DAYS[v]})</title>` +
-         `<rect class="bar ${isLeap(yr) ? 'leap' : 'nl'}${v === mn ? ' same' : ''}${sel ? ' sel' : ''}" x="${x + 1}" y="${T + PH - h}" width="${BW - 2}" height="${h}" rx="2"/>` +
+         `<rect class="bar ${isLeap(yr) ? 'leap' : 'nl g' + PG[yr]}${v === mn ? ' same' : ''}${sel ? ' sel' : ''}" x="${x + 1}" y="${T + PH - h}" width="${BW - 2}" height="${h}" rx="2"/>` +
          `<rect x="${x}" y="${T}" width="${BW}" height="${PH}" fill="transparent" style="cursor:pointer"/></g>`;
     if ((yr % 4 === 0 && Math.abs(yr - year) >= 2) || sel) g += `<text x="${x + BW / 2}" y="${H1 - 8}" font-size="9" text-anchor="middle" fill="${sel ? '#1b4fa0' : '#5a554c'}" font-weight="${sel ? 700 : 400}">${yr}</text>`;
   }
