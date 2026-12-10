@@ -27,15 +27,14 @@
   .box .lab { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
   .box .val { font-size:40px; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; }
   .box .day { font-size:24px; font-weight:700; color:var(--accent); line-height:48px; }
-  .chart { margin-top:20px; }
   .cwrap { display:flex; }
   .cwrap .ax { flex:none; }
   .scroller { flex:1; min-width:0; overflow-x:auto; }
   .scroller svg, .cwrap svg { display:block; }
-  .chart h2, .same h2 { font-size:13px; margin:16px 0 4px; color:var(--ink); font-weight:600; }
   .matches { font-size:13px; color:var(--muted); line-height:1.6; margin-top:6px; }
   .matches b { color:var(--accent); }
-  .chart .cap { font-size:12px; color:var(--muted); text-align:center; margin-top:4px; }
+  .cap { font-size:12px; color:var(--muted); margin:4px 0 0; }
+  .chart-cap { text-align:center; }
   .bar { fill:#f7e39b; cursor:pointer; }
   .bar.leap { fill:#bfe6c7; }
   .bar.nl { fill:#d9e8f6; }
@@ -53,7 +52,21 @@
   svg .bar.sel { fill:var(--accent) !important; }
   .finder { position:relative; margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--line); }
   .fmeasure { position:absolute; left:0; right:0; visibility:hidden; pointer-events:none; }
-  .frow { display:flex; gap:8px; }
+  .hrow { display:flex; justify-content:space-between; align-items:baseline; gap:2px 12px; flex-wrap:wrap; margin-bottom:12px; }
+  .hrow h1 { margin:0; }
+  .hrow .legend { font-size:12px; color:var(--muted); white-space:nowrap; }
+  .hrow .legend .sw { margin-left:8px; }
+  .hrow .legend .sw:first-child { margin-left:0; }
+  details.sec { margin-top:14px; border-top:1px solid var(--line); padding-top:8px; }
+  details.sec > summary { cursor:pointer; list-style:none; font-size:13px; font-weight:600; display:flex; align-items:center; gap:8px; padding:4px 0; }
+  details.sec > summary::-webkit-details-marker { display:none; }
+  details.sec > summary::before { content:''; width:6px; height:6px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(-45deg); transition:transform .15s; flex:none; }
+  details.sec[open] > summary::before { transform:rotate(45deg); }
+  .chips.strip { flex-wrap:nowrap; overflow-x:auto; position:relative; padding-bottom:6px; }
+  .chips.strip .chip { flex:none; }
+  .box .hint { font-size:11px; color:var(--muted); margin-top:2px; line-height:1.3; padding:0 4px; }
+  .frow { display:flex; gap:8px; flex-wrap:wrap; }
+  @media (max-width:460px) { #fw { flex:1 1 100% !important; } }
   .frow select, .frow input { flex:1; min-width:0; padding:9px 8px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
   .frow input { max-width:76px; flex:none; }
   .fwork { margin-top:12px; font:13px/1.6 ui-monospace,Menlo,Consolas,monospace; background:var(--bg); border-radius:8px; padding:10px 12px; }
@@ -64,12 +77,9 @@
   .chip.leap { background:#bfe6c7; border-color:#7fbf8e; }
   .chip.nl { background:#dcebf8; border-color:#a9c8e6; }
   .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
-  .alt { margin:-8px 0 20px; padding:12px 16px; border:1px dashed var(--line); border-radius:10px; font-size:13px; line-height:1.6; color:var(--muted); }
+  .alt { margin:6px 0 0; padding:12px 16px; border:1px dashed var(--line); border-radius:10px; font-size:13px; line-height:1.6; color:var(--muted); }
   .alt b { color:var(--ink); }
-  .alt .t { font-size:12px; text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px; }
   .alt div + div { margin-top:6px; }
-  .same { margin-top:20px; }
-  .same .cap { font-size:12px; color:var(--muted); margin:2px 0 0; }
   .chip small { opacity:.7; margin-left:3px; }
   .ferr { margin-top:10px; color:#b3261e; font-size:14px; }
   .check { margin-top:16px; font-size:13px; color:var(--muted); text-align:center; }
@@ -91,7 +101,7 @@
 </svg>
 <div class="card">
   <div class="finder">
-    <h1>Find the year from a date</h1>
+    <div class="hrow"><h1>Find the year from a date</h1><div class="legend"><span class="sw g"></span>leap year<span class="sw r"></span>not a leap year</div></div>
     <div class="frow">
       <select id="fw" aria-label="Day of the week"></select>
       <input id="fd" type="number" min="1" max="31" value="4" aria-label="Day of the month">
@@ -105,8 +115,8 @@
   <div class="btns"><button id="prev" aria-label="Previous year">&minus;</button><span>1900 &ndash; 2099</span><button id="next" aria-label="Next year">+</button></div>
 
   <div class="result">
-    <div class="box"><div class="lab">MN</div><div class="val" id="mn"></div></div>
-    <div class="box"><div class="lab">Day</div><div class="day" id="day"></div></div>
+    <div class="box"><div class="lab">Magic number</div><div class="val" id="mn"></div><div class="hint">this year's MN</div></div>
+    <div class="box"><div class="lab">MN day</div><div class="day" id="day"></div><div class="hint">weekday of this year's &ldquo;doomsday&rdquo; dates: 4/4, 6/6, 8/8, 10/10, 12/12</div></div>
   </div>
 
   <div class="calc">
@@ -116,22 +126,28 @@
     <div><span id="modl"></span><span id="mod"></span></div>
   </div>
 
-  <div class="alt" id="alt"></div>
+  <details class="sec" id="s-alt">
+    <summary>Two other ways to the same MN</summary>
+    <div class="alt" id="alt"></div>
+  </details>
 
-  <div class="same">
-    <h2 id="stitle"></h2>
+  <details class="sec" open>
+    <summary id="stitle"></summary>
     <div class="cap" id="sdesc"></div>
     <div class="chips" id="schips"></div>
-  </div>
-  <div class="chart">
-    <h2>MN for every year, 1900 &ndash; 2099</h2>
+  </details>
+
+  <details class="sec" open>
+    <summary>MN for every year, 1900 &ndash; 2099</summary>
     <div class="cwrap"><svg class="ax" id="axis" width="24" height="170"></svg><div class="scroller" id="scroller"><svg id="chart" height="170" role="img" aria-label="Bar chart of MN by year"></svg></div></div>
-    <div class="cap">0 = Sun, 1 = Mon &hellip; 6 = Sat. Scroll sideways; click a bar to jump to that year.<br><span class="sw g"></span>leap year <span class="sw r"></span>not a leap year (darker = same MN as the selected year)</div>
-    <h2 id="mtitle"></h2>
+    <div class="cap chart-cap">0 = Sun, 1 = Mon &hellip; 6 = Sat. Scroll sideways; click a bar to jump to that year. Darker bars share the selected year&rsquo;s MN.</div>
+  </details>
+
+  <details class="sec" open>
+    <summary id="mtitle"></summary>
     <div class="scroller" id="scroller2"><svg id="chart2" height="92" role="img" aria-label="Years sharing the same MN"></svg></div>
-    <div class="cap">The small number above each bar is the gap in years since the previous year with this MN.</div>
-    <div class="matches" id="matches"></div>
-  </div>
+    <div class="cap chart-cap">The small number above each bar is the gap in years since the previous year with this MN. Click a bar to jump to it.</div>
+  </details>
   <div class="check" id="check"></div>
 </div>
 
@@ -142,7 +158,6 @@ const slider = $('slider');
 
 const mnOf = y => (3 + (y - 1900) + Math.floor((y - 1900) / 4)) % 7;
 const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
-const LEG = '<span class="sw g"></span>leap year <span class="sw r"></span>not a leap year';
 const BW = 14, N = 200, H1 = 170, T = 14, B = 22, PH = H1 - T - B;
 function drawChart(year) {
   const mn = mnOf(year);
@@ -170,9 +185,6 @@ function drawChart(year) {
            `<rect class="bar ${isLeap(yr) ? 'leap' : 'nl'}${sel ? ' sel' : ''}" x="${i * MW}" y="20" width="${MW}" height="${MH}"/>` +
            `<text x="${i * MW + MW / 2}" y="${20 + MH / 2 + 4}" font-size="11" font-weight="600" text-anchor="middle" fill="${sel ? '#fff' : '#161616'}" pointer-events="none">${yr}</text></g>`; }).join('');
   $('mtitle').textContent = `Years with MN ${mn} (${DAYS[mn]})`;
-  $('matches').innerHTML = `${list.length} years &mdash; tap one to jump to it. ${LEG}<div class="chips">` +
-    list.map(y => `<button class="chip ${isLeap(y) ? 'leap' : 'nl'}${y === year ? ' on' : ''}" data-y="${y}">${y}</button>`).join('') + '</div>';
-  $('matches').querySelectorAll('.chip').forEach(c => c.onclick = () => { slider.value = c.dataset.y; render(); });
   document.querySelectorAll('g[data-y]').forEach(el => el.onclick = () => { slider.value = el.dataset.y; render(); });
   const sc = $('scroller'), target = (year - 1900) * BW + BW / 2 - sc.clientWidth / 2;
   sc.scrollLeft = target;
@@ -189,7 +201,7 @@ function drawSame(year) {
   $('sdesc').innerHTML = `Every date falls on the same weekday in these years. ` +
     `Hop: ${prev ? `back <b>${fmt(prev - year)}</b> to ${prev}` : 'no earlier year'} &middot; ` +
     `${next ? `forward <b>${fmt(next - year)}</b> to ${next}` : 'no later year'}. ` +
-    (L ? 'Leap years repeat every 28 years.' : 'Non-leap years repeat after 6, 11, 11 years.') + `<br>${LEG}`;
+    (L ? 'Leap years repeat every 28 years.' : 'Non-leap years repeat after 6, 11, 11 years.');
   $('schips').innerHTML = list.map(y => `<button class="chip ${L ? 'leap' : 'nl'}${y === year ? ' on' : ''}" data-y="${y}">${y}${y === year ? '' : `<small>${fmt(y - year)}</small>`}</button>`).join('');
   $('schips').querySelectorAll('.chip').forEach(c => c.onclick = () => { slider.value = c.dataset.y; render(); });
 }
@@ -205,7 +217,7 @@ function drawAlt(year) {
   const yy = year % 100, a = Math.floor(yy / 12), b = yy % 12, c = Math.floor(b / 4), base = year >= 2000 ? 2 : 3;
   const sum = a + b + c, m12 = (sum % 7 + base) % 7;
   const twelves = `<b>12s method:</b> last two digits ${yy}: ${yy} &divide; 12 = ${a} r ${b}, then ${b} &divide; 4 = ${c}. ${a} + ${b} + ${c} = ${sum}, mod 7 = ${sum % 7}, + ${base} (${year >= 2000 ? '2000s' : '1900s'} base) = ${sum % 7 + base}${sum % 7 + base > 6 ? ` &rarr; mod 7 = ${m12}` : ''}.`;
-  $('alt').innerHTML = `<div class="t">Two other ways to the same MN</div><div>${step}</div><div>${twelves}</div>`;
+  $('alt').innerHTML = `<div>${step}</div><div>${twelves}</div>`;
 }
 
 function renderCore() {
@@ -247,9 +259,14 @@ slider.addEventListener('input', render);
 $('prev').onclick = () => { slider.value = Math.max(1900, +slider.value - 1); render(); };
 $('next').onclick = () => { slider.value = Math.min(2099, +slider.value + 1); render(); };
 addEventListener('keydown', e => {
+  // Leave the arrow keys alone while typing or using a form control (the slider and dropdowns already handle them)
+  const t = e.target;
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (t && (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable)) return;
   if (e.key === 'ArrowLeft') $('prev').click();
   if (e.key === 'ArrowRight') $('next').click();
 });
+document.querySelectorAll('details.sec').forEach(d => d.addEventListener('toggle', () => { if (d.open && finderReady) renderCore(); }));
 render();
 
 // ---- Find the year from a date ----
@@ -283,8 +300,8 @@ function finderHTML(W, d, m) {
   else work = line(0, 'Non-leap years: ') + line(1, 'Leap years: ');
   const years = matchingYears(W, d, m);
   return { years, html: `<div class="fwork">${work}</div>` +
-    `<div class="fyears">${years.length} years match &mdash; tap one to set the slider. ${LEG}</div>` +
-    `<div class="chips">${years.map(y => `<button class="chip ${isLeap(y) ? 'leap' : 'nl'}" data-y="${y}">${y}</button>`).join('')}</div>` };
+    `<div class="fyears">${years.length} years match &mdash; tap one to set the slider.</div>` +
+    `<div class="chips strip">${years.map(y => `<button class="chip ${isLeap(y) ? 'leap' : 'nl'}" data-y="${y}">${y}</button>`).join('')}</div>` };
 }
 // Reserve the tallest height this date can need (over all 7 weekdays) so the layout below never jumps while sliding years
 const heightCache = {};
@@ -317,6 +334,8 @@ function finder(auto) {
     slider.value = years.reduce((a, b) => Math.abs(b - cur) < Math.abs(a - cur) ? b : a);
   }
   renderCore();
+  const strip = out.querySelector('.strip'), on = strip && strip.querySelector('.chip.on');
+  if (on) strip.scrollLeft = on.offsetLeft - strip.clientWidth / 2 + on.offsetWidth / 2;
 }
 addEventListener('resize', () => { if (finderReady) finder(false); });
 // Changing the weekday looks for a year; changing the day or month keeps the year and updates the weekday
