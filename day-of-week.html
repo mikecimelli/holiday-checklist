@@ -88,8 +88,6 @@
   details.sec > summary::-webkit-details-marker { display:none; }
   details.sec > summary::before { content:''; width:6px; height:6px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(-45deg); transition:transform .15s; flex:none; }
   details.sec[open] > summary::before { transform:rotate(45deg); }
-  .chips.strip { flex-wrap:nowrap; overflow-x:auto; position:relative; padding-bottom:6px; }
-  .chips.strip .chip { flex:none; }
   .frow { display:flex; gap:8px; flex-wrap:wrap; }
   @media (max-width:460px) { #fw { flex:1 1 100% !important; } }
   .frow select, .frow input { flex:1; min-width:0; padding:12px 8px; font-size:16px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
@@ -128,7 +126,8 @@
 </svg>
 <div class="card">
   <div class="finder">
-    <div class="hrow"><h1>Find the year from a date</h1><div class="legend"><span class="sw g"></span>leap year<span class="sw r"></span>not a leap year</div></div>
+    <div class="hrow"><h1>Find the year from a date</h1><div class="legend"><span class="sw g"></span>leap year<span class="sw r"></span>not a leap year<button class="help" data-help="sdesc" aria-expanded="false" aria-label="Explain the pills">?</button></div></div>
+    <div class="cap helptext" id="sdesc" hidden></div>
     <div class="frow">
       <select id="fw" aria-label="Day of the week"></select>
       <input id="fd" type="number" min="1" max="31" value="4" aria-label="Day of the month">
@@ -157,12 +156,6 @@
     </div>
     <div class="alt" id="alt"></div>
   </div>
-
-  <details class="sec" open>
-    <summary><span id="stitle"></span><button class="help" data-help="sdesc" aria-expanded="false" aria-label="Explain the pills">?</button></summary>
-    <div class="cap helptext" id="sdesc" hidden></div>
-    <div class="chips" id="schips"></div>
-  </details>
 
   <details class="sec" open>
     <summary>MN for every year, 1900 &ndash; 2099<button class="help" data-help="chartnote" aria-expanded="false" aria-label="Explain the chart">?</button></summary>
@@ -230,17 +223,12 @@ function drawSame(year) {
   const fmt = d => (d > 0 ? '+' : '\u2212') + Math.abs(d);
   const gaps = list.slice(1).map((y, i) => y - list[i]);
   const gi = Math.max(0, Math.min(list.indexOf(year), gaps.length - 4));
-  $('stitle').textContent = `Years with MN ${mn} (${DAYS[mn]}) \u2014 same weekdays as ${year}`;
   $('sdesc').innerHTML =
-    `<b>Solid pills</b> have exactly the same calendar as ${year}. ` +
-    `<b>Colours:</b> green = leap year (always 5 years after the previous year with this MN); light blue = 6 years after the previous; deeper blue = 11 years after.<br>` +
-    `<b>Dashed pills</b> are ${L ? 'non-leap' : 'leap'} years: same weekdays from March to December, but January and February are shifted because ${year} ${L ? 'is' : 'is not'} a leap year.<br>` +
+    `<b>Colours:</b> green = leap year (always 5 years after the previous year with the same MN); light blue = 6 years after the previous; deeper blue = 11 years after.<br>` +
+    `<b>Solid pills</b> have exactly the same calendar as ${year}. <b>Dashed pills</b> are ${L ? 'non-leap' : 'leap'} years where this date falls on the same weekday, but January and February differ from ${year} because ${year} ${L ? 'is' : 'is not'} a leap year.<br>` +
     `Hop to an identical calendar: ${prev ? `back <b>${fmt(prev - year)}</b> to ${prev}` : 'no earlier year'} &middot; ${next ? `forward <b>${fmt(next - year)}</b> to ${next}` : 'no later year'}. ` +
     `${L ? 'Leap years repeat every 28 years.' : 'Non-leap years repeat after 6, 11, 11 years.'}<br>` +
-    `Gaps between years with this MN: <b>${gaps.slice(gi, gi + 4).join(', ')}</b>, repeating every 28 years.`;
-  const prevGap = i => i > 0 ? list[i] - list[i - 1] : gaps[3];  // the gap pattern repeats every 4 steps
-  $('schips').innerHTML = list.map((y, i) => `<button class="chip ${isLeap(y) ? 'leap' : 'nl g' + prevGap(i)}${isLeap(y) === L ? '' : ' diffcal'}${y === year ? ' on' : ''}" data-y="${y}" title="${y}${isLeap(y) ? ' (leap year)' : ''}${y === year ? '' : ', ' + fmt(y - year) + ' from ' + year}, ${prevGap(i)} years after the previous">${y}</button>`).join('');
-  $('schips').querySelectorAll('.chip').forEach(c => c.onclick = () => { slider.value = c.dataset.y; render(); });
+    `Gaps between years with MN ${mn}: <b>${gaps.slice(gi, gi + 4).join(', ')}</b>, repeating every 28 years.`;
 }
 
 function drawAlt(year) {
@@ -359,6 +347,7 @@ function matchingYears(W, d, m) {
   }
   return out;
 }
+const fmtOff = d => (d > 0 ? '+' : '\u2212') + Math.abs(d);
 function finderHTML(W, d, m) {
   const line = (leap, label) => {
     const dd = DD[leap][m];
@@ -368,10 +357,10 @@ function finderHTML(W, d, m) {
   if (m >= 2) work = line(0, '');
   else if (m === 1 && d === 29) work = line(1, 'Leap years only: ');
   else work = line(0, 'Non-leap years: ') + line(1, 'Leap years: ');
-  const years = matchingYears(W, d, m);
+  const years = matchingYears(W, d, m), selYear = +slider.value, selLeap = isLeap(selYear);
   return { years, html: `<div class="fwork">${work}</div>` +
     `<div class="fyears">${years.length} years match &mdash; tap one to set the slider.</div>` +
-    `<div class="chips strip">${years.map(y => `<button class="chip ${isLeap(y) ? 'leap' : 'nl'}" data-y="${y}">${y}</button>`).join('')}</div>` };
+    `<div class="chips">${years.map(y => `<button class="chip ${isLeap(y) ? 'leap' : 'nl g' + PG[y]}${isLeap(y) === selLeap ? '' : ' diffcal'}" data-y="${y}" title="${y}${isLeap(y) ? ' (leap year)' : ''}, ${fmtOff(y - selYear)} from ${selYear}, ${PG[y]} years after the previous year with this MN">${y}</button>`).join('')}</div>` };
 }
 // Reserve the tallest height this date can need (over all 7 weekdays) so the layout below never jumps while sliding years
 const heightCache = {};
@@ -404,8 +393,6 @@ function finder(auto) {
     slider.value = years.reduce((a, b) => Math.abs(b - cur) < Math.abs(a - cur) ? b : a);
   }
   renderCore();
-  const strip = out.querySelector('.strip'), on = strip && strip.querySelector('.chip.on');
-  if (on) strip.scrollLeft = on.offsetLeft - strip.clientWidth / 2 + on.offsetWidth / 2;
 }
 addEventListener('resize', () => { if (finderReady) finder(false); });
 // Changing the weekday looks for a year; changing the day or month keeps the year and updates the weekday
