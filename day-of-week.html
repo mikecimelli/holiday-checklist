@@ -64,10 +64,6 @@
   .bar.nl { fill:#d9e8f6; }
   .bar.same.leap { fill:#5fb774; }
   .bar.same.nl { fill:#8db8e2; }
-  #chart2 .bar { stroke:#fff; stroke-width:1; }
-  #chart2 .bar.leap { fill:#8fd0a0; }
-  #chart2 .bar.nl { fill:#b9d3ee; }
-  #chart2 .bar.sel { fill:var(--accent); }
   .sw { display:inline-block; width:10px; height:10px; border-radius:2px; vertical-align:-1px; margin:0 4px 0 8px; }
   .sw:first-child { margin-left:0; }
   .sw.g { background:repeating-linear-gradient(135deg,rgba(255,255,255,.7) 0 2px,transparent 2px 4px),#8fd0a0; }
@@ -96,10 +92,11 @@
   .fwork { margin-top:12px; font:13px/1.6 ui-monospace,Menlo,Consolas,monospace; background:var(--bg); border-radius:8px; padding:10px 12px; }
   .fwork div + div { margin-top:4px; }
   .fyears { margin-top:10px; font-size:13px; color:var(--muted); }
-  .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center; }
   .chip { font-size:13px; padding:6px 12px; min-height:32px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
   .chip.leap { background:repeating-linear-gradient(135deg,rgba(255,255,255,.7) 0 3px,transparent 3px 6px),#bfe6c7; border-color:#7fbf8e; }
   .chip.nl { background:#dcebf8; border-color:#a9c8e6; }
+  .chip.alt { border-style:dashed; opacity:.8; }
   .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
   .alt { margin:6px 0 0; padding:12px 16px; border:1px dashed var(--line); border-radius:10px; font-size:13px; line-height:1.6; color:var(--muted); }
   .alt b { color:var(--ink); }
@@ -168,12 +165,6 @@
     <div class="cwrap"><svg class="ax" id="axis" width="24" height="170"></svg><div class="scroller" id="scroller"><svg id="chart" height="170" role="img" aria-label="Bar chart of MN by year"></svg></div></div>
     <div class="cap chart-cap">0 = Sun, 1 = Mon &hellip; 6 = Sat. Scroll sideways; click a bar to jump to that year. Darker bars share the selected year&rsquo;s MN.</div>
   </details>
-
-  <details class="sec" open>
-    <summary id="mtitle"></summary>
-    <div class="scroller" id="scroller2"><svg id="chart2" height="92" role="img" aria-label="Years sharing the same MN"></svg></div>
-    <div class="cap chart-cap">The small number above each bar is the gap in years since the previous year with this MN. Click a bar to jump to it.</div>
-  </details>
   <details class="sec" id="s-prac">
     <summary>Practice: guess the weekday</summary>
     <div class="pq" id="pq"></div>
@@ -202,7 +193,6 @@ function drawChart(year) {
     ax += `<text x="18" y="${y + 3}" font-size="9" text-anchor="end" fill="#5a554c">${v}</text>`;
     g += `<line x1="0" x2="${N * BW}" y1="${y}" y2="${y}" stroke="#ddd2ba"/>`;
   }
-  let list = [];
   for (let i = 0; i < N; i++) {
     const yr = 1900 + i, v = mnOf(yr), x = i * BW, h = (v / 6) * PH, sel = yr === year;
     g += `<g data-y="${yr}"><title>${yr}: MN ${v} (${DAYS[v]})</title>` +
@@ -210,36 +200,31 @@ function drawChart(year) {
          (isLeap(yr) ? `<rect x="${x + 1}" y="${T + PH - h}" width="${BW - 2}" height="${h}" rx="2" fill="url(#stripe1)" pointer-events="none"/>` : '') +
          `<rect x="${x}" y="${T}" width="${BW}" height="${PH}" fill="transparent" style="cursor:pointer"/></g>`;
     if ((yr % 4 === 0 && Math.abs(yr - year) >= 2) || sel) g += `<text x="${x + BW / 2}" y="${H1 - 8}" font-size="9" text-anchor="middle" fill="${sel ? '#1b4fa0' : '#5a554c'}" font-weight="${sel ? 700 : 400}">${yr}</text>`;
-    if (v === mn) list.push(yr);
   }
   $('axis').innerHTML = ax;
   const c = $('chart'); c.setAttribute('width', N * BW); c.innerHTML = g;
-  const MW = 38, MH = 70;
-  const c2 = $('chart2'); c2.setAttribute('width', list.length * MW);
-  c2.innerHTML = '<defs><pattern id="stripe2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.2" height="6" fill="rgba(255,255,255,.7)"/></pattern></defs>' + list.map((yr, i) => { const sel = yr === year;
-    return `<g data-y="${yr}" style="cursor:pointer"><title>${yr}</title><text x="${i * MW + MW / 2}" y="13" font-size="11" text-anchor="middle" fill="${sel ? '#1b4fa0' : '#5a554c'}" font-weight="${sel ? 700 : 400}" pointer-events="none">${i ? '+' + (yr - list[i - 1]) : '–'}</text>` +
-           `<rect class="bar ${isLeap(yr) ? 'leap' : 'nl'}${sel ? ' sel' : ''}" x="${i * MW}" y="20" width="${MW}" height="${MH}"/>` +
-           (isLeap(yr) ? `<rect x="${i * MW}" y="20" width="${MW}" height="${MH}" fill="url(#stripe2)" pointer-events="none"/>` : '') +
-           `<text x="${i * MW + MW / 2}" y="${20 + MH / 2 + 4}" font-size="11" font-weight="600" text-anchor="middle" fill="${sel ? '#fff' : '#161616'}" pointer-events="none">${yr}</text></g>`; }).join('');
-  $('mtitle').textContent = `Years with MN ${mn} (${DAYS[mn]})`;
   document.querySelectorAll('g[data-y]').forEach(el => el.onclick = () => { slider.value = el.dataset.y; render(); });
   const sc = $('scroller'), target = (year - 1900) * BW + BW / 2 - sc.clientWidth / 2;
   sc.scrollLeft = target;
-  const sc2 = $('scroller2'); sc2.scrollLeft = list.indexOf(year) * MW + MW / 2 - sc2.clientWidth / 2;
 }
 
 function drawSame(year) {
   const mn = mnOf(year), L = isLeap(year);
   const list = [];
-  for (let y = 1900; y <= 2099; y++) if (mnOf(y) === mn && isLeap(y) === L) list.push(y);
-  const prev = list.filter(y => y < year).pop(), next = list.find(y => y > year);
+  for (let y = 1900; y <= 2099; y++) if (mnOf(y) === mn) list.push(y);
+  const same = list.filter(y => isLeap(y) === L);
+  const prev = same.filter(y => y < year).pop(), next = same.find(y => y > year);
   const fmt = d => (d > 0 ? '+' : '\u2212') + Math.abs(d);
-  $('stitle').textContent = `Years with the same calendar as ${year}`;
-  $('sdesc').innerHTML = `Every date falls on the same weekday in these years. ` +
-    `Hop: ${prev ? `back <b>${fmt(prev - year)}</b> to ${prev}` : 'no earlier year'} &middot; ` +
-    `${next ? `forward <b>${fmt(next - year)}</b> to ${next}` : 'no later year'}. ` +
-    (L ? 'Leap years repeat every 28 years.' : 'Non-leap years repeat after 6, 11, 11 years.');
-  $('schips').innerHTML = list.map(y => `<button class="chip ${L ? 'leap' : 'nl'}${y === year ? ' on' : ''}" data-y="${y}">${y}${y === year ? '' : `<small>${fmt(y - year)}</small>`}</button>`).join('');
+  const gaps = list.slice(1).map((y, i) => y - list[i]);
+  const gi = Math.max(0, Math.min(list.indexOf(year), gaps.length - 4));
+  $('stitle').textContent = `Years with MN ${mn} (${DAYS[mn]}) \u2014 same weekdays as ${year}`;
+  $('sdesc').innerHTML =
+    `<b>Solid pills</b> have exactly the same calendar as ${year}. ` +
+    `<b>Dashed pills</b> are ${L ? 'non-leap' : 'leap'} years: same weekdays from March to December, but January and February are shifted because ${year} ${L ? 'is' : 'is not'} a leap year.<br>` +
+    `Hop to an identical calendar: ${prev ? `back <b>${fmt(prev - year)}</b> to ${prev}` : 'no earlier year'} &middot; ${next ? `forward <b>${fmt(next - year)}</b> to ${next}` : 'no later year'}. ` +
+    `${L ? 'Leap years repeat every 28 years.' : 'Non-leap years repeat after 6, 11, 11 years.'}<br>` +
+    `Gaps between years with this MN: <b>${gaps.slice(gi, gi + 4).join(', ')}</b>, repeating every 28 years.`;
+  $('schips').innerHTML = list.map(y => `<button class="chip ${isLeap(y) ? 'leap' : 'nl'}${isLeap(y) === L ? '' : ' alt'}${y === year ? ' on' : ''}" data-y="${y}" title="${y}${isLeap(y) ? ' (leap year)' : ''}">${y}${y === year ? '' : `<small>${fmt(y - year)}</small>`}</button>`).join('');
   $('schips').querySelectorAll('.chip').forEach(c => c.onclick = () => { slider.value = c.dataset.y; render(); });
 }
 
