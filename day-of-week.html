@@ -15,7 +15,31 @@
   .card::before { content:''; position:absolute; inset:0 0 auto 0; height:8px; background:linear-gradient(90deg,#161616 0 20%,#d62d20 20% 40%,#f4c20d 40% 60%,#1b4fa0 60% 80%,#2b8a57 80%); }
   h1 { font-size:14px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 12px; font-weight:600; }
   .year { color:#d62d20; font-size:56px; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; }
-  input[type=range] { width:100%; margin:8px 0 4px; accent-color:var(--accent); }
+  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:30px; margin:6px 0 2px; background:transparent; --pct:50%; }
+  input[type=range]::-webkit-slider-runnable-track { height:8px; border-radius:4px; background:linear-gradient(to right,var(--accent) var(--pct),#ddd2ba var(--pct)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:26px; height:26px; margin-top:-9px; border-radius:50%; background:var(--accent); border:3px solid #fffdf5; box-shadow:0 0 0 1.5px #161616; }
+  input[type=range]::-moz-range-track { height:8px; border-radius:4px; background:#ddd2ba; }
+  input[type=range]::-moz-range-progress { height:8px; border-radius:4px; background:var(--accent); }
+  input[type=range]::-moz-range-thumb { width:22px; height:22px; border-radius:50%; background:var(--accent); border:3px solid #fffdf5; box-shadow:0 0 0 1.5px #161616; }
+  input[type=range]:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:6px; }
+  .btns { gap:8px; }
+  .btns button { min-width:44px; min-height:44px; }
+  .mid { display:flex; gap:8px; align-items:center; }
+  #yearbox { width:86px; min-height:44px; padding:8px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:16px; text-align:center; background:#fff; color:var(--ink); }
+  button.small { font-size:14px; padding:8px 14px; min-height:44px; }
+  .actions { display:flex; align-items:center; gap:10px; margin-top:10px; }
+  .actions button { min-height:36px; }
+  .pbtns { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+  .pbtns button { font-size:15px; min-width:56px; min-height:44px; padding:8px 10px; }
+  .pbtns button:disabled { opacity:.45; cursor:default; }
+  .pbtns button.right { background:#bfe6c7; border-color:#7fbf8e; opacity:1; font-weight:700; }
+  .pbtns button.wrong { background:#f9d6d0; border-color:#d9776a; opacity:1; }
+  .pq { font-size:17px; margin-top:8px; }
+  .pfb { font-size:13px; line-height:1.6; color:var(--muted); background:#fffdf5; border:1px dashed var(--line); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
+  .pfb b { color:var(--ink); }
+  .pfb .verdict { font-size:15px; font-weight:700; color:var(--ink); }
+  .pfb .verdict.ok { color:#2b7a43; } .pfb .verdict.no { color:#b3261e; }
+  .pact { display:flex; gap:8px; flex-wrap:wrap; }
   .btns { display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:13px; }
   button { border:1px solid var(--line); background:#fffdf5; border-radius:8px; padding:6px 14px; font-size:18px; cursor:pointer; }
   button:active { background:var(--bg); }
@@ -67,13 +91,13 @@
   .box .hint { font-size:11px; color:var(--muted); margin-top:2px; line-height:1.3; padding:0 4px; }
   .frow { display:flex; gap:8px; flex-wrap:wrap; }
   @media (max-width:460px) { #fw { flex:1 1 100% !important; } }
-  .frow select, .frow input { flex:1; min-width:0; padding:9px 8px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
+  .frow select, .frow input { flex:1; min-width:0; padding:12px 8px; font-size:16px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
   .frow input { max-width:76px; flex:none; }
   .fwork { margin-top:12px; font:13px/1.6 ui-monospace,Menlo,Consolas,monospace; background:var(--bg); border-radius:8px; padding:10px 12px; }
   .fwork div + div { margin-top:4px; }
   .fyears { margin-top:10px; font-size:13px; color:var(--muted); }
   .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
-  .chip { font-size:13px; padding:3px 9px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  .chip { font-size:13px; padding:6px 12px; min-height:32px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
   .chip.leap { background:#bfe6c7; border-color:#7fbf8e; }
   .chip.nl { background:#dcebf8; border-color:#a9c8e6; }
   .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
@@ -112,12 +136,14 @@
   <h1>Year Magic Number</h1>
   <div class="year" id="year"></div>
   <input type="range" id="slider" min="1900" max="2099" value="1958">
-  <div class="btns"><button id="prev" aria-label="Previous year">&minus;</button><span>1900 &ndash; 2099</span><button id="next" aria-label="Next year">+</button></div>
+  <div class="btns"><button id="prev" aria-label="Previous year">&minus;</button><div class="mid"><input id="yearbox" type="number" min="1900" max="2099" aria-label="Year, 1900 to 2099" title="Type a year from 1900 to 2099 and press Enter"><button id="today" class="small">Today</button></div><button id="next" aria-label="Next year">+</button></div>
 
   <div class="result">
     <div class="box"><div class="lab">Magic number</div><div class="val" id="mn"></div><div class="hint">this year's MN</div></div>
     <div class="box"><div class="lab">MN day</div><div class="day" id="day"></div><div class="hint">weekday of this year's &ldquo;doomsday&rdquo; dates: 4/4, 6/6, 8/8, 10/10, 12/12</div></div>
   </div>
+
+  <div class="actions"><button id="copy" class="small">Copy result</button><span class="cap" id="copied"></span></div>
 
   <div class="calc">
     <div><span class="k">years since 1900</span><span id="x"></span></div>
@@ -148,6 +174,15 @@
     <div class="scroller" id="scroller2"><svg id="chart2" height="92" role="img" aria-label="Years sharing the same MN"></svg></div>
     <div class="cap chart-cap">The small number above each bar is the gap in years since the previous year with this MN. Click a bar to jump to it.</div>
   </details>
+  <details class="sec" id="s-prac">
+    <summary>Practice: guess the weekday</summary>
+    <div class="pq" id="pq"></div>
+    <div class="pbtns" id="pb"></div>
+    <div class="pfb" id="pfb" hidden></div>
+    <div class="pact"><button id="pnext" class="small" hidden>Next date</button><button id="pshow" class="small" hidden>Show in calculator</button></div>
+    <div class="cap" id="pscore"></div>
+  </details>
+
   <div class="check" id="check"></div>
 </div>
 
@@ -173,7 +208,7 @@ function drawChart(year) {
     g += `<g data-y="${yr}"><title>${yr}: MN ${v} (${DAYS[v]})</title>` +
          `<rect class="bar ${isLeap(yr) ? 'leap' : 'nl'}${v === mn ? ' same' : ''}${sel ? ' sel' : ''}" x="${x + 1}" y="${T + PH - h}" width="${BW - 2}" height="${h}" rx="2"/>` +
          `<rect x="${x}" y="${T}" width="${BW}" height="${PH}" fill="transparent" style="cursor:pointer"/></g>`;
-    if (yr % 4 === 0 || sel) g += `<text x="${x + BW / 2}" y="${H1 - 8}" font-size="9" text-anchor="middle" fill="${sel ? '#1b4fa0' : '#5a554c'}" font-weight="${sel ? 700 : 400}">${yr}</text>`;
+    if ((yr % 4 === 0 && Math.abs(yr - year) >= 2) || sel) g += `<text x="${x + BW / 2}" y="${H1 - 8}" font-size="9" text-anchor="middle" fill="${sel ? '#1b4fa0' : '#5a554c'}" font-weight="${sel ? 700 : 400}">${yr}</text>`;
     if (v === mn) list.push(yr);
   }
   $('axis').innerHTML = ax;
@@ -227,6 +262,8 @@ function renderCore() {
   const tot = 3 + x + q;
   const mn = tot % 7;
   $('year').textContent = year;
+  if (document.activeElement !== $('yearbox')) $('yearbox').value = year;
+  slider.style.setProperty('--pct', ((year - 1900) / 199 * 100) + '%');
   $('x').textContent = x;
   $('q').textContent = q;
   $('sum').textContent = `3 + ${x} + ${q}`;
@@ -266,6 +303,16 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') $('prev').click();
   if (e.key === 'ArrowRight') $('next').click();
 });
+function goToYear(v) { const y = Math.round(+v); if (!Number.isFinite(y)) { render(); return; } slider.value = Math.min(2099, Math.max(1900, y)); render(); }
+$('yearbox').addEventListener('change', () => goToYear($('yearbox').value));
+$('yearbox').addEventListener('keydown', e => { if (e.key === 'Enter') { goToYear($('yearbox').value); $('yearbox').blur(); } });
+$('copy').onclick = async () => {
+  const year = +slider.value, d = +$('fd').value, m = +$('fm').value, mn = mnOf(year);
+  const dt = new Date(Date.UTC(year, m, d)), ok = d >= 1 && dt.getUTCMonth() === m;
+  const text = (ok ? `${DAYS[dt.getUTCDay()]} ${d} ${MONTHS[m]} ${year}. ` : '') + `${year} has magic number ${mn} (${DAYS[mn]}).`;
+  try { await navigator.clipboard.writeText(text); $('copied').textContent = 'Copied: ' + text; }
+  catch (e) { $('copied').textContent = text + ' (select and copy; copying is blocked here)'; }
+};
 document.querySelectorAll('details.sec').forEach(d => d.addEventListener('toggle', () => { if (d.open && finderReady) renderCore(); }));
 render();
 
@@ -341,12 +388,59 @@ addEventListener('resize', () => { if (finderReady) finder(false); });
 // Changing the weekday looks for a year; changing the day or month keeps the year and updates the weekday
 $('fw').addEventListener('input', () => finder(true));
 ['fd', 'fm'].forEach(id => $(id).addEventListener('input', syncFinder));
-// Start from today's date, so the sheet opens on a worked example
-const now = new Date();
-slider.value = Math.min(2099, Math.max(1900, now.getFullYear()));
-$('fw').value = now.getDay(); $('fd').value = now.getDate(); $('fm').value = now.getMonth();
-finderReady = true;
-finder(false);
+// Today: set the year and the finder's date to today's (used on load and by the Today button)
+function goToday() {
+  const now = new Date();
+  slider.value = Math.min(2099, Math.max(1900, now.getFullYear()));
+  $('fd').value = now.getDate(); $('fm').value = now.getMonth();
+  finderReady = true;
+  syncFinder();
+}
+$('today').onclick = goToday;
+goToday();
+
+// ---- Practice: guess the weekday ----
+let pq = null, pAnswered = false;
+const pScore = { n: 0, ok: 0 };
+function pTruth(q) {
+  const X = q.y - 1900, f = Math.floor(X / 4), tot = 3 + X + f, mn = tot % 7, dd = DD[isLeap(q.y) ? 1 : 0][q.m], diff = q.d - dd;
+  return { X, f, tot, mn, dd, diff, ans: mod7(mn + diff) };
+}
+function pNew() {
+  const y = 1900 + Math.floor(Math.random() * 200), m = Math.floor(Math.random() * 12);
+  const maxd = m === 1 && !isLeap(y) ? 28 : MDAYS[m];
+  pq = { y, m, d: 1 + Math.floor(Math.random() * maxd) };
+  pAnswered = false;
+  $('pq').innerHTML = `What weekday was <b>${pq.d} ${MONTHS[pq.m]} ${pq.y}</b>?`;
+  $('pb').innerHTML = DAYS.map((n, i) => `<button data-w="${i}">${n.slice(0, 3)}</button>`).join('');
+  $('pb').querySelectorAll('button').forEach(b => b.onclick = () => pAnswer(+b.dataset.w));
+  $('pfb').hidden = true; $('pnext').hidden = true; $('pshow').hidden = true;
+  pUpdateScore();
+}
+function pUpdateScore() { $('pscore').textContent = pScore.n ? `Score: ${pScore.ok} of ${pScore.n} correct` : 'Work it out with the MN method, then tap a day.'; }
+function pAnswer(w) {
+  if (pAnswered) return;
+  pAnswered = true;
+  const t = pTruth(pq), good = w === t.ans;
+  pScore.n++; if (good) pScore.ok++;
+  $('pb').querySelectorAll('button').forEach(b => {
+    b.disabled = true;
+    if (+b.dataset.w === t.ans) b.classList.add('right'); else if (+b.dataset.w === w) b.classList.add('wrong');
+  });
+  const away = Math.abs(t.diff);
+  $('pfb').innerHTML = `<div class="verdict ${good ? 'ok' : 'no'}">${good ? '\u2713 Correct' : '\u2717 It was a ' + DAYS[t.ans]}</div>` +
+    `<div><b>1.</b> MN of ${pq.y}: 3 + ${t.X} + ${t.f} = ${t.tot}, mod 7 = ${t.mn}, so doomsday dates are ${DAYS[t.mn]}s.</div>` +
+    `<div><b>2.</b> ${t.dd} ${MONTHS[pq.m]} is a doomsday (a ${DAYS[t.mn]}). ${pq.d} ${MONTHS[pq.m]} is ${away} day${away === 1 ? '' : 's'} ${t.diff >= 0 ? 'after' : 'before'} it.</div>` +
+    `<div><b>3.</b> ${DAYS[t.mn]} ${t.diff >= 0 ? '+' : '\u2212'} ${away} (mod 7) = <b>${DAYS[t.ans]}</b>.</div>`;
+  $('pfb').hidden = false; $('pnext').hidden = false; $('pshow').hidden = false;
+  pUpdateScore();
+}
+$('pnext').onclick = pNew;
+$('pshow').onclick = () => {
+  slider.value = pq.y; $('fd').value = pq.d; $('fm').value = pq.m;
+  syncFinder(); scrollTo({ top: 0, behavior: 'smooth' });
+};
+$('s-prac').addEventListener('toggle', () => { if ($('s-prac').open && !pq) pNew(); });
 </script>
 </body>
 </html>
