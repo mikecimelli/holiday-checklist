@@ -92,8 +92,13 @@
   @media (max-width:460px) { #fw { flex:1 1 100% !important; } }
   .frow select, .frow input { flex:1; min-width:0; padding:12px 8px; font-size:16px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
   .frow input { max-width:76px; flex:none; }
-  .fwork { margin-top:12px; font:13px/1.6 ui-monospace,Menlo,Consolas,monospace; background:var(--bg); border-radius:8px; padding:10px 12px; }
-  .fwork div + div { margin-top:4px; }
+  .fpanel { margin-top:12px; background:var(--bg); border-radius:8px; padding:10px 12px; }
+  .fpanel[hidden] { display:none; }
+  .fwrow { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  #fwork { flex:1; font:13px/1.6 ui-monospace,Menlo,Consolas,monospace; }
+  #fwork div + div { margin-top:4px; }
+  .fexp { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); font:13px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--muted); }
+  .fexp b { color:var(--ink); }
   .fyears { margin-top:10px; font-size:13px; color:var(--muted); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center; }
   .chip { font-size:13px; padding:6px 12px; min-height:32px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
@@ -126,12 +131,15 @@
 </svg>
 <div class="card">
   <div class="finder">
-    <div class="hrow"><h1>Find the year from a date</h1><div class="legend"><span class="sw g"></span>leap year<span class="sw r"></span>not a leap year<button class="help" data-help="sdesc" aria-expanded="false" aria-label="Explain the pills">?</button></div></div>
-    <div class="cap helptext" id="sdesc" hidden></div>
+    <div class="hrow"><h1>Find the year from a date</h1><div class="legend"><span class="sw g"></span>leap year<span class="sw r"></span>not a leap year</div></div>
     <div class="frow">
       <select id="fw" aria-label="Day of the week"></select>
       <input id="fd" type="number" min="1" max="31" value="4" aria-label="Day of the month">
       <select id="fm" aria-label="Month"></select>
+    </div>
+    <div class="fpanel" id="fpanel">
+      <div class="fwrow"><div id="fwork"></div><button class="help" data-help="sdesc" aria-expanded="false" aria-label="Explain the working and the pills">?</button></div>
+      <div class="fexp helptext" id="sdesc" hidden></div>
     </div>
     <div id="fout"></div>
   </div>
@@ -214,7 +222,7 @@ function drawChart(year) {
   sc.scrollLeft = target;
 }
 
-function drawSame(year) {
+function expHTML(year) {
   const mn = mnOf(year), L = isLeap(year);
   const list = [];
   for (let y = 1900; y <= 2099; y++) if (mnOf(y) === mn) list.push(y);
@@ -223,12 +231,32 @@ function drawSame(year) {
   const fmt = d => (d > 0 ? '+' : '\u2212') + Math.abs(d);
   const gaps = list.slice(1).map((y, i) => y - list[i]);
   const gi = Math.max(0, Math.min(list.indexOf(year), gaps.length - 4));
-  $('sdesc').innerHTML =
+  return `<b>Working:</b> the doomsday date in the month is the anchor. The MN needed is the weekday minus the number of days from the doomsday to your date, mod 7, and the pills are the years with that MN.<br>` +
     `<b>Colours:</b> green = leap year (always 5 years after the previous year with the same MN); light blue = 6 years after the previous; deeper blue = 11 years after.<br>` +
     `<b>Full-colour pills</b> have exactly the same calendar as ${year}. <b>Faded pills</b> are ${L ? 'non-leap' : 'leap'} years where this date falls on the same weekday, but January and February differ from ${year} because ${year} ${L ? 'is' : 'is not'} a leap year.<br>` +
     `Hop to an identical calendar: ${prev ? `back <b>${fmt(prev - year)}</b> to ${prev}` : 'no earlier year'} &middot; ${next ? `forward <b>${fmt(next - year)}</b> to ${next}` : 'no later year'}. ` +
     `${L ? 'Leap years repeat every 28 years.' : 'Non-leap years repeat after 6, 11, 11 years.'}<br>` +
     `Gaps between years with MN ${mn}: <b>${gaps.slice(gi, gi + 4).join(', ')}</b>, repeating every 28 years.`;
+}
+const expHeights = {};
+function reserveExpHeight() {
+  const panel = $('fpanel'), el = $('sdesc'), key = panel.clientWidth;
+  if (!key) return;
+  if (!(key in expHeights)) {
+    const probe = document.createElement('div');
+    probe.className = 'fexp';
+    probe.style.cssText = 'position:absolute;visibility:hidden;left:12px;right:12px;margin:0';
+    panel.style.position = 'relative'; panel.appendChild(probe);
+    let max = 0;
+    for (let y = 1900; y <= 2099; y++) { probe.innerHTML = expHTML(y); max = Math.max(max, probe.offsetHeight); }
+    probe.remove();
+    expHeights[key] = max;
+  }
+  el.style.minHeight = (expHeights[key] + 2) + 'px';
+}
+function drawSame(year) {
+  $('sdesc').innerHTML = expHTML(year);
+  reserveExpHeight();
 }
 
 function drawAlt(year) {
@@ -358,8 +386,7 @@ function finderHTML(W, d, m) {
   else if (m === 1 && d === 29) work = line(1, 'Leap years only: ');
   else work = line(0, 'Non-leap years: ') + line(1, 'Leap years: ');
   const years = matchingYears(W, d, m), selYear = +slider.value, selLeap = isLeap(selYear);
-  return { years, html: `<div class="fwork">${work}</div>` +
-    `<div class="fyears">${years.length} years match &mdash; tap one to set the slider.</div>` +
+  return { years, work, html: `<div class="fyears">${years.length} years match &mdash; tap one to set the slider.</div>` +
     `<div class="chips">${years.map(y => `<button class="chip ${isLeap(y) ? 'leap' : 'nl g' + PG[y]}${isLeap(y) === selLeap ? '' : ' diffcal'}" data-y="${y}" title="${y}${isLeap(y) ? ' (leap year)' : ''}, ${fmtOff(y - selYear)} from ${selYear}, ${PG[y]} years after the previous year with this MN">${y}</button>`).join('')}</div>` };
 }
 // Reserve the tallest height this date can need (over all 7 weekdays) so the layout below never jumps while sliding years
@@ -381,12 +408,15 @@ function reserveFinderHeight(d, m) {
 function finder(auto) {
   const W = +$('fw').value, d = +$('fd').value, m = +$('fm').value, out = $('fout');
   if (!Number.isInteger(d) || d < 1 || d > MDAYS[m]) {
+    $('fpanel').hidden = true;
     out.innerHTML = `<div class="ferr">${MONTHS[m]} has no day ${$('fd').value || '…'}.</div>`;
     return;
   }
   reserveFinderHeight(d, m);
-  const { years, html } = finderHTML(W, d, m);
+  const { years, html, work } = finderHTML(W, d, m);
   const cur = +slider.value;
+  $('fpanel').hidden = false;
+  $('fwork').innerHTML = work;
   out.innerHTML = html;
   out.querySelectorAll('.chip').forEach(c => c.onclick = () => { slider.value = c.dataset.y; render(); });
   if (auto && years.length) {
