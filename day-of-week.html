@@ -98,6 +98,7 @@
   .chip { font-size:13px; padding:6px 12px; min-height:32px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
   .chip.leap { background:#bfe6c7; border-color:#7fbf8e; }
   .chip.nl { background:#dcebf8; border-color:#a9c8e6; }
+  .chip.nl.g11 { background:#c3d9f4; border-color:#8fb1df; }
   .chip.diffcal { border-style:dashed; opacity:.8; border-radius:999px; }
   .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
   .alt { margin:6px 0 0; padding:12px 16px; border:1px dashed var(--line); border-radius:10px; font-size:13px; line-height:1.6; color:var(--muted); }
@@ -221,11 +222,13 @@ function drawSame(year) {
   $('stitle').textContent = `Years with MN ${mn} (${DAYS[mn]}) \u2014 same weekdays as ${year}`;
   $('sdesc').innerHTML =
     `<b>Solid pills</b> have exactly the same calendar as ${year}. ` +
+    `<b>Colours:</b> green = leap year (always 5 years after the previous year with this MN); light blue = 6 years after the previous; deeper blue = 11 years after.<br>` +
     `<b>Dashed pills</b> are ${L ? 'non-leap' : 'leap'} years: same weekdays from March to December, but January and February are shifted because ${year} ${L ? 'is' : 'is not'} a leap year.<br>` +
     `Hop to an identical calendar: ${prev ? `back <b>${fmt(prev - year)}</b> to ${prev}` : 'no earlier year'} &middot; ${next ? `forward <b>${fmt(next - year)}</b> to ${next}` : 'no later year'}. ` +
     `${L ? 'Leap years repeat every 28 years.' : 'Non-leap years repeat after 6, 11, 11 years.'}<br>` +
     `Gaps between years with this MN: <b>${gaps.slice(gi, gi + 4).join(', ')}</b>, repeating every 28 years.`;
-  $('schips').innerHTML = list.map(y => `<button class="chip ${isLeap(y) ? 'leap' : 'nl'}${isLeap(y) === L ? '' : ' diffcal'}${y === year ? ' on' : ''}" data-y="${y}" title="${y}${isLeap(y) ? ' (leap year)' : ''}">${y}${y === year ? '' : `<small>${fmt(y - year)}</small>`}</button>`).join('');
+  const prevGap = i => i > 0 ? list[i] - list[i - 1] : gaps[3];  // the gap pattern repeats every 4 steps
+  $('schips').innerHTML = list.map((y, i) => `<button class="chip ${isLeap(y) ? 'leap' : 'nl g' + prevGap(i)}${isLeap(y) === L ? '' : ' diffcal'}${y === year ? ' on' : ''}" data-y="${y}" title="${y}${isLeap(y) ? ' (leap year)' : ''}${y === year ? '' : ', ' + fmt(y - year) + ' from ' + year}, ${prevGap(i)} years after the previous">${y}</button>`).join('');
   $('schips').querySelectorAll('.chip').forEach(c => c.onclick = () => { slider.value = c.dataset.y; render(); });
 }
 
