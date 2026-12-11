@@ -109,7 +109,7 @@
   .mscroll { margin-top:10px; overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:10px; background:#fff; padding:8px 6px 4px; touch-action:pan-x; }
   .mbars { display:flex; gap:4px; align-items:flex-end; width:max-content; }
   .mbar { all:unset; box-sizing:border-box; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; width:42px; height:96px; font:600 12px system-ui,sans-serif; color:var(--muted); }
-  .mbar i { display:block; width:30px; border-radius:5px 5px 0 0; background:#dcebf8; border:1px solid #a9c8e6; box-sizing:border-box; }
+  .mbar i { display:block; width:30px; height:44px; border-radius:5px 5px 0 0; background:#dcebf8; border:1px solid #a9c8e6; box-sizing:border-box; }
   .mbar.leap i { background:#bfe6c7; border-color:#7fbf8e; }
   .mbar.g11 i { background:#c3d9f4; border-color:#8fb1df; }
   .mbar.on i { background:var(--accent); border-color:var(--accent); }
@@ -252,7 +252,7 @@ function expHTML(year) {
   const gi = Math.max(0, Math.min(list.indexOf(year), gaps.length - 4));
   return `<b>Working:</b> the doomsday date in the month is the anchor. The MN needed is the weekday minus the number of days from the doomsday to your date, mod 7, and the slider steps through the years with that MN.<br>` +
     `<b>Tick colours:</b> green = leap year (always 5 years after the previous year with the same MN); light blue = 6 years after the previous; deeper blue = 11 years after.<br>` +
-    `Bar height is the gap from the previous matching year. Jan/Feb dates also include years of the other leap status where the date falls on the same weekday.<br>` +
+    `Jan/Feb dates also include years of the other leap status where the date falls on the same weekday.<br>` +
     `Hop to an identical calendar: ${prev ? `back <b>${fmt(prev - year)}</b> to ${prev}` : 'no earlier year'} &middot; ${next ? `forward <b>${fmt(next - year)}</b> to ${next}` : 'no later year'}. ` +
     `${L ? 'Leap years repeat every 28 years.' : 'Non-leap years repeat after 6, 11, 11 years.'}<br>` +
     `Gaps between years with MN ${mn}: <b>${gaps.slice(gi, gi + 4).join(', ')}</b>, repeating every 28 years.`;
@@ -423,7 +423,7 @@ function finderHTML(W, d, m) {
   else work = line(0, 'Non-leap years: ') + line(1, 'Leap years: ');
   const years = matchingYears(W, d, m), selYear = +slider.value, selLeap = isLeap(selYear);
   return { years, work, html: `<div class="fyears">${years.length} matching years</div>` +
-    (years.length ? `<div class="mscroll" id="mscroll" aria-label="Matching years, scroll sideways"><div class="mbars">${years.map(y => `<button class="mbar ${isLeap(y) ? 'leap' : 'nl g' + PG[y]}" data-y="${y}" title="${y}${isLeap(y) ? ' (leap year)' : ''}"><i style="height:${PG[y] * 6}px"></i><span>${y}</span></button>`).join('')}</div></div>` : '') };
+    (years.length ? `<div class="mscroll" id="mscroll" aria-label="Matching years, scroll sideways"><div class="mbars">${years.map(y => `<button class="mbar ${isLeap(y) ? 'leap' : 'nl g' + PG[y]}" data-y="${y}" title="${y}${isLeap(y) ? ' (leap year)' : ''}"><i></i><span>${y}</span></button>`).join('')}</div></div>` : '') };
 }
 // Reserve the tallest height this date can need (over all 7 weekdays) so the layout below never jumps while sliding years
 const heightCache = {};
