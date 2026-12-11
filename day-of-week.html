@@ -467,13 +467,13 @@ function goToday() {
   finderReady = true;
   syncFinder();
 }
-// Jump buttons: previous/next year where the chosen date falls on the same weekday
-// (Mar-Dec: same MN; Jan/Feb: leap-adjusted years are included). Fallback: same MN and leap status.
+// Jump buttons. Leap year: the previous/next leap year with the same MN.
+// Non-leap year: years where the chosen date falls on the same weekday (Mar-Dec = same MN; Jan/Feb also include leap years).
 function jumpTargets() {
   const y = +slider.value, L = isLeap(y) ? 1 : 0;
   const d = +$('fd').value, m = +$('fm').value;
   let list;
-  if (Number.isInteger(d) && d >= 1 && d <= MDAYS[m] && !(m === 1 && d === 29 && !L)) {
+  if (!L && Number.isInteger(d) && d >= 1 && d <= MDAYS[m]) {
     list = matchingYears(mod7(mnOf(y) + d - DD[L][m]), d, m);
   } else {
     list = []; for (let k = 1900; k <= 2099; k++) if (mnOf(k) === mnOf(y) && isLeap(k) === isLeap(y)) list.push(k);
