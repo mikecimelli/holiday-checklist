@@ -148,6 +148,14 @@
   <h1>Year Magic Number</h1>
   <div class="year" id="year"></div>
   <input type="range" id="slider" min="1900" max="2099" value="1958">
+  <div class="fresults">
+    <div id="fout"></div>
+    <div class="legend"><span class="sw g"></span>leap year<span class="sw r"></span>not a leap year<button class="help" data-help="fpanel" aria-expanded="false" aria-label="Show the working and what the pills mean">?</button></div>
+    <div class="fpanel" id="fpanel" hidden>
+      <div class="fwrow"><div id="fwork"></div></div>
+      <div class="fexp" id="sdesc"></div>
+    </div>
+  </div>
   <div class="btns"><button id="prev" aria-label="Previous year">&minus;</button><div class="mid"><button id="jprev" class="jump" aria-label="Previous matching year">&laquo;</button><input id="yearbox" type="number" min="1900" max="2099" aria-label="Year, 1900 to 2099" title="Type a year from 1900 to 2099 and press Enter"><button id="jnext" class="jump" aria-label="Next matching year">&raquo;</button></div><button id="next" aria-label="Next year">+</button></div>
 
   <div class="result">
@@ -183,14 +191,6 @@
     <div class="cap" id="pscore"></div>
   </details>
 
-  <div class="fresults">
-    <div class="legend"><span class="sw g"></span>leap year<span class="sw r"></span>not a leap year<button class="help" data-help="fpanel" aria-expanded="false" aria-label="Show the working and what the pills mean">?</button></div>
-    <div class="fpanel" id="fpanel" hidden>
-      <div class="fwrow"><div id="fwork"></div></div>
-      <div class="fexp" id="sdesc"></div>
-    </div>
-    <div id="fout"></div>
-  </div>
 
   <details class="sec" open>
     <summary>MN for every year, 1900 &ndash; 2099<button class="help" data-help="chartnote" aria-expanded="false" aria-label="Explain the chart">?</button></summary>
