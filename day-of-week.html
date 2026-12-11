@@ -76,24 +76,27 @@
   .sw.r { background:#b9d3ee; }
   .bar:hover { filter:brightness(.9); }
   svg .bar.sel { fill:var(--accent) !important; }
-  .finder { position:relative; margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--line); }
+  .fresults { position:relative; margin-top:16px; }
+  .dateh { margin-top:18px; }
   .fmeasure { position:absolute; left:0; right:0; visibility:hidden; pointer-events:none; }
   .hrow { display:flex; justify-content:space-between; align-items:baseline; gap:2px 12px; flex-wrap:wrap; margin-bottom:12px; }
   .hrow h1 { margin:0; }
-  .hrow .legend { font-size:12px; color:var(--muted); white-space:nowrap; }
-  .hrow .legend .sw { margin-left:8px; }
-  .hrow .legend .sw:first-child { margin-left:0; }
+  .legend { font-size:12px; color:var(--muted); }
+  .legend .sw { margin-left:8px; }
+  .legend .sw:first-child { margin-left:0; }
   details.sec { margin-top:14px; border-top:1px solid var(--line); padding-top:8px; }
   details.sec > summary { cursor:pointer; list-style:none; font-size:13px; font-weight:600; display:flex; align-items:center; gap:8px; padding:4px 0; }
   details.sec > summary::-webkit-details-marker { display:none; }
   details.sec > summary::before { content:''; width:6px; height:6px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(-45deg); transition:transform .15s; flex:none; }
   details.sec[open] > summary::before { transform:rotate(45deg); }
-  .frow { display:flex; gap:8px; flex-wrap:wrap; }
-  @media (max-width:460px) { #fw { flex:1 1 100% !important; } }
-  .frow select, .frow input { flex:1; min-width:0; padding:12px 8px; font-size:16px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
-  .frow input { max-width:76px; flex:none; }
+  .drow select, .drow input[type=number] { flex:1; min-width:0; padding:12px 8px; font-size:16px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
+  .drow { display:flex; align-items:center; gap:10px; margin-bottom:4px; }
+  .drow label { width:62px; flex:none; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .drow input[type=range] { flex:1; min-width:0; margin:0; }
+  .drow select { width:132px; flex:none; }
+  .drow #fd { width:76px; flex:none; }
   .fpanel { margin-top:12px; background:var(--bg); border-radius:8px; padding:10px 12px; }
-  .fpanel[hidden] { display:none; }
+  .fpanel[hidden], .fpanel[data-invalid] { display:none; }
   .fwrow { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
   #fwork { flex:1; font:13px/1.6 ui-monospace,Menlo,Consolas,monospace; }
   #fwork div + div { margin-top:4px; }
@@ -130,19 +133,6 @@
   <path d="M300 740c40 -40 80 40 120 0" fill="none" stroke="#d62d20" stroke-width="5" stroke-linecap="round"/>
 </svg>
 <div class="card">
-  <div class="finder">
-    <div class="hrow"><h1>Find the year from a date</h1><div class="legend"><span class="sw g"></span>leap year<span class="sw r"></span>not a leap year</div></div>
-    <div class="frow">
-      <select id="fw" aria-label="Day of the week"></select>
-      <input id="fd" type="number" min="1" max="31" value="4" aria-label="Day of the month">
-      <select id="fm" aria-label="Month"></select>
-    </div>
-    <div class="fpanel" id="fpanel">
-      <div class="fwrow"><div id="fwork"></div><button class="help" data-help="sdesc" aria-expanded="false" aria-label="Explain the working and the pills">?</button></div>
-      <div class="fexp helptext" id="sdesc" hidden></div>
-    </div>
-    <div id="fout"></div>
-  </div>
   <h1>Year Magic Number</h1>
   <div class="year" id="year"></div>
   <input type="range" id="slider" min="1900" max="2099" value="1958">
@@ -152,6 +142,13 @@
     <div class="box"><div class="lab">Magic number</div><div class="val" id="mn"></div></div>
     <div class="box"><div class="lab">MN day</div><div class="day" id="day"></div></div>
   </div>
+
+  <div class="hrow dateh"><h1>Or choose a day and month</h1></div>
+  <div class="drow"><label for="fws">Weekday</label><input type="range" id="fws" min="0" max="6" value="4" aria-label="Day of the week slider"><select id="fw" aria-label="Day of the week"></select></div>
+  <div class="drow"><label for="fds">Day</label><input type="range" id="fds" min="1" max="31" value="4" aria-label="Day of the month slider"><input id="fd" type="number" min="1" max="31" value="4" aria-label="Day of the month"></div>
+  <div class="drow"><label for="fms">Month</label><input type="range" id="fms" min="0" max="11" value="3" aria-label="Month slider"><select id="fm" aria-label="Month"></select></div>
+
+  <div class="check" id="check"></div>
 
   <div class="actions"><button id="copy" class="small">Copy result</button><button class="help" data-help="methods" aria-expanded="false" aria-label="Show the working and other methods">?</button><span class="cap" id="copied"></span></div>
 
@@ -165,11 +162,6 @@
     <div class="alt" id="alt"></div>
   </div>
 
-  <details class="sec" open>
-    <summary>MN for every year, 1900 &ndash; 2099<button class="help" data-help="chartnote" aria-expanded="false" aria-label="Explain the chart">?</button></summary>
-    <div class="cwrap"><svg class="ax" id="axis" width="24" height="170"></svg><div class="scroller" id="scroller"><svg id="chart" height="170" role="img" aria-label="Bar chart of MN by year"></svg></div></div>
-    <div class="cap chart-cap helptext" id="chartnote" hidden>0 = Sun, 1 = Mon &hellip; 6 = Sat. Scroll sideways; click a bar to jump to that year. Bars are coloured like the pills: green = leap year, light blue = 6 years after the previous year with the same MN, deeper blue = 11 years after. Darker bars share the selected year&rsquo;s MN.</div>
-  </details>
   <details class="sec" id="s-prac">
     <summary>Practice: guess the weekday</summary>
     <div class="pq" id="pq"></div>
@@ -179,7 +171,23 @@
     <div class="cap" id="pscore"></div>
   </details>
 
-  <div class="check" id="check"></div>
+  <div class="fresults">
+    <div class="legend"><span class="sw g"></span>leap year<span class="sw r"></span>not a leap year<button class="help" data-help="fpanel" aria-expanded="false" aria-label="Show the working and what the pills mean">?</button></div>
+    <div class="fpanel" id="fpanel" hidden>
+      <div class="fwrow"><div id="fwork"></div></div>
+      <div class="fexp" id="sdesc"></div>
+    </div>
+    <div id="fout"></div>
+  </div>
+
+  <details class="sec" open>
+    <summary>MN for every year, 1900 &ndash; 2099<button class="help" data-help="chartnote" aria-expanded="false" aria-label="Explain the chart">?</button></summary>
+    <div class="cwrap"><svg class="ax" id="axis" width="24" height="170"></svg><div class="scroller" id="scroller"><svg id="chart" height="170" role="img" aria-label="Bar chart of MN by year"></svg></div></div>
+    <div class="cap chart-cap helptext" id="chartnote" hidden>0 = Sun, 1 = Mon &hellip; 6 = Sat. Scroll sideways; click a bar to jump to that year. Bars are coloured like the pills: green = leap year, light blue = 6 years after the previous year with the same MN, deeper blue = 11 years after. Darker bars share the selected year&rsquo;s MN.</div>
+  </details>
+
+
+
 </div>
 
 <script>
@@ -273,6 +281,15 @@ function drawAlt(year) {
   $('alt').innerHTML = `<div>${step}</div><div>${twelves}</div>`;
 }
 
+function updateDateSliders() {
+  if (!finderReady) return;
+  const m = +$('fm').value, day = $('fd').value;
+  const sl = (el, v, min, max) => { el.value = v; el.style.setProperty('--pct', max > min ? ((v - min) / (max - min) * 100) + '%' : '0%'); };
+  $('fds').max = MDAYS[m];
+  sl($('fws'), +$('fw').value, 0, 6);
+  sl($('fms'), m, 0, 11);
+  if (day !== '' && Number.isInteger(+day)) sl($('fds'), Math.min(Math.max(+day, 1), MDAYS[m]), 1, MDAYS[m]);
+}
 function renderCore() {
   const year = +slider.value;
   const x = year - 1900;
@@ -282,6 +299,7 @@ function renderCore() {
   $('year').textContent = year;
   if (document.activeElement !== $('yearbox')) $('yearbox').value = year;
   slider.style.setProperty('--pct', ((year - 1900) / 199 * 100) + '%');
+  updateDateSliders();
   $('x').textContent = x;
   $('q').textContent = q;
   $('sum').textContent = `3 + ${x} + ${q}`;
@@ -341,6 +359,7 @@ document.addEventListener('click', e => {
   e.preventDefault(); e.stopPropagation();
   const t = document.getElementById(b.dataset.help), open = t.hidden;
   t.hidden = !open; b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open && b.dataset.help === 'fpanel') reserveExpHeight();
 }, true);
 function goToYear(v) { const y = Math.round(+v); if (!Number.isFinite(y)) { render(); return; } slider.value = Math.min(2099, Math.max(1900, y)); render(); }
 $('yearbox').addEventListener('change', () => goToYear($('yearbox').value));
@@ -386,14 +405,14 @@ function finderHTML(W, d, m) {
   else if (m === 1 && d === 29) work = line(1, 'Leap years only: ');
   else work = line(0, 'Non-leap years: ') + line(1, 'Leap years: ');
   const years = matchingYears(W, d, m), selYear = +slider.value, selLeap = isLeap(selYear);
-  return { years, work, html: `<div class="fyears">${years.length} years match &mdash; tap one to set the slider.</div>` +
+  return { years, work, html: `<div class="fyears">${years.length} matching years</div>` +
     `<div class="chips">${years.map(y => `<button class="chip ${isLeap(y) ? 'leap' : 'nl g' + PG[y]}${isLeap(y) === selLeap ? '' : ' diffcal'}" data-y="${y}" title="${y}${isLeap(y) ? ' (leap year)' : ''}, ${fmtOff(y - selYear)} from ${selYear}, ${PG[y]} years after the previous year with this MN">${y}</button>`).join('')}</div>` };
 }
 // Reserve the tallest height this date can need (over all 7 weekdays) so the layout below never jumps while sliding years
 const heightCache = {};
 const NOTE = (d, m, year) => `<div class="ferr">${d} ${MONTHS[m]} doesn't exist in ${year}, which isn't a leap year.</div>`;
 function reserveFinderHeight(d, m) {
-  const box = document.querySelector('.finder'), out = $('fout'), key = `${d}|${m}|${box.clientWidth}`;
+  const box = document.querySelector('.fresults'), out = $('fout'), key = `${d}|${m}|${box.clientWidth}`;
   if (!(key in heightCache)) {
     const probe = document.createElement('div');
     probe.className = 'fmeasure';
@@ -408,14 +427,14 @@ function reserveFinderHeight(d, m) {
 function finder(auto) {
   const W = +$('fw').value, d = +$('fd').value, m = +$('fm').value, out = $('fout');
   if (!Number.isInteger(d) || d < 1 || d > MDAYS[m]) {
-    $('fpanel').hidden = true;
+    $('fpanel').dataset.invalid = '1';
     out.innerHTML = `<div class="ferr">${MONTHS[m]} has no day ${$('fd').value || '…'}.</div>`;
     return;
   }
   reserveFinderHeight(d, m);
   const { years, html, work } = finderHTML(W, d, m);
   const cur = +slider.value;
-  $('fpanel').hidden = false;
+  delete $('fpanel').dataset.invalid;
   $('fwork').innerHTML = work;
   out.innerHTML = html;
   out.querySelectorAll('.chip').forEach(c => c.onclick = () => { slider.value = c.dataset.y; render(); });
@@ -424,9 +443,17 @@ function finder(auto) {
   }
   renderCore();
 }
-addEventListener('resize', () => { if (finderReady) finder(false); });
+addEventListener('resize', () => { if (finderReady) syncFinder(); });
 // Changing the weekday looks for a year; changing the day or month keeps the year and updates the weekday
 $('fw').addEventListener('input', () => finder(true));
+$('fws').addEventListener('input', () => { $('fw').value = $('fws').value; finder(true); });
+$('fds').addEventListener('input', () => { $('fd').value = $('fds').value; syncFinder(); });
+$('fms').addEventListener('input', () => {
+  $('fm').value = $('fms').value;
+  const max = MDAYS[+$('fm').value];
+  if (+$('fd').value > max) $('fd').value = max;   // keep the day valid while dragging through the months
+  syncFinder();
+});
 ['fd', 'fm'].forEach(id => $(id).addEventListener('input', syncFinder));
 // Today: set the year and the finder's date to today's (used on load and by the Today button)
 function goToday() {
@@ -457,7 +484,7 @@ function pNew() {
   $('pfb').hidden = true; $('pnext').hidden = true; $('pshow').hidden = true;
   pUpdateScore();
 }
-function pUpdateScore() { $('pscore').textContent = pScore.n ? `Score: ${pScore.ok} of ${pScore.n} correct` : 'Work it out with the MN method, then tap a day.'; }
+function pUpdateScore() { $('pscore').textContent = pScore.n ? `Score: ${pScore.ok} of ${pScore.n} correct` : ''; }
 function pAnswer(w) {
   if (pAnswered) return;
   pAnswered = true;
