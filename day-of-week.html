@@ -106,6 +106,15 @@
   .fexp { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); font:13px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--muted); }
   .fexp b { color:var(--ink); }
   .fyears { margin-top:10px; font-size:13px; color:var(--muted); }
+  .mrow { margin-top:10px; }
+  .mticks { display:flex; justify-content:space-between; height:14px; align-items:flex-end; padding:0 11px; }
+  .mticks i { width:6px; height:10px; border-radius:3px; background:#dcebf8; border:1px solid #a9c8e6; box-sizing:border-box; }
+  .mticks i.leap { background:#bfe6c7; border-color:#7fbf8e; height:14px; }
+  .mticks i.g11 { background:#c3d9f4; border-color:#8fb1df; }
+  .mticks i.on { background:var(--accent); border-color:var(--accent); }
+  #mslider { width:100%; margin-top:4px; }
+  .mlab { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-top:2px; }
+  .mlab #mcur { color:var(--ink); font-weight:600; }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center; }
   .chip { font-size:13px; padding:6px 12px; min-height:32px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
   .chip.leap { background:#bfe6c7; border-color:#7fbf8e; }
@@ -242,9 +251,9 @@ function expHTML(year) {
   const fmt = d => (d > 0 ? '+' : '\u2212') + Math.abs(d);
   const gaps = list.slice(1).map((y, i) => y - list[i]);
   const gi = Math.max(0, Math.min(list.indexOf(year), gaps.length - 4));
-  return `<b>Working:</b> the doomsday date in the month is the anchor. The MN needed is the weekday minus the number of days from the doomsday to your date, mod 7, and the pills are the years with that MN.<br>` +
-    `<b>Colours:</b> green = leap year (always 5 years after the previous year with the same MN); light blue = 6 years after the previous; deeper blue = 11 years after.<br>` +
-    `<b>Full-colour pills</b> have exactly the same calendar as ${year}. <b>Faded pills</b> are ${L ? 'non-leap' : 'leap'} years where this date falls on the same weekday, but January and February differ from ${year} because ${year} ${L ? 'is' : 'is not'} a leap year.<br>` +
+  return `<b>Working:</b> the doomsday date in the month is the anchor. The MN needed is the weekday minus the number of days from the doomsday to your date, mod 7, and the slider steps through the years with that MN.<br>` +
+    `<b>Tick colours:</b> green = leap year (always 5 years after the previous year with the same MN); light blue = 6 years after the previous; deeper blue = 11 years after.<br>` +
+    `Shorter ticks are non-leap years; Jan/Feb dates also include years of the other leap status where the date falls on the same weekday.<br>` +
     `Hop to an identical calendar: ${prev ? `back <b>${fmt(prev - year)}</b> to ${prev}` : 'no earlier year'} &middot; ${next ? `forward <b>${fmt(next - year)}</b> to ${next}` : 'no later year'}. ` +
     `${L ? 'Leap years repeat every 28 years.' : 'Non-leap years repeat after 6, 11, 11 years.'}<br>` +
     `Gaps between years with MN ${mn}: <b>${gaps.slice(gi, gi + 4).join(', ')}</b>, repeating every 28 years.`;
@@ -315,7 +324,14 @@ function renderCore() {
   drawChart(year);
   drawAlt(year);
   drawSame(year);
-  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', +c.dataset.y === year));
+  const ms = $('mslider');
+  if (ms) {
+    const ys = [...document.querySelectorAll('.mticks i')].map(i => +i.dataset.y), at = ys.indexOf(year);
+    document.querySelectorAll('.mticks i').forEach(i => i.classList.toggle('on', +i.dataset.y === year));
+    if (at >= 0 && document.activeElement !== ms) ms.value = at;
+    $('mcur').textContent = at >= 0 ? (isLeap(year) ? year + ' (leap year)' : '' + year) : 'Pick a year \u2192';
+    ms._ys = ys;
+  }
   // Independent check of the chosen date against the real calendar (falls back to 4 April if the date doesn't exist this year)
   let msg = null;
   if (finderReady) {
@@ -410,7 +426,9 @@ function finderHTML(W, d, m) {
   else work = line(0, 'Non-leap years: ') + line(1, 'Leap years: ');
   const years = matchingYears(W, d, m), selYear = +slider.value, selLeap = isLeap(selYear);
   return { years, work, html: `<div class="fyears">${years.length} matching years</div>` +
-    `<div class="chips">${years.map(y => `<button class="chip ${isLeap(y) ? 'leap' : 'nl g' + PG[y]}${isLeap(y) === selLeap ? '' : ' diffcal'}" data-y="${y}" title="${y}${isLeap(y) ? ' (leap year)' : ''}, ${fmtOff(y - selYear)} from ${selYear}, ${PG[y]} years after the previous year with this MN">${y}</button>`).join('')}</div>` };
+    (years.length ? `<div class="mrow"><div class="mticks">${years.map(y => `<i class="${isLeap(y) ? 'leap' : 'nl g' + PG[y]}" data-y="${y}"></i>`).join('')}</div>` +
+    `<input type="range" id="mslider" min="0" max="${years.length - 1}" step="1" value="${Math.max(0, years.indexOf(selYear))}" aria-label="Matching years"></div>` +
+    `<div class="mlab"><span id="mcur"></span><span>${years[0]} &ndash; ${years[years.length - 1]}</span></div>` : '') };
 }
 // Reserve the tallest height this date can need (over all 7 weekdays) so the layout below never jumps while sliding years
 const heightCache = {};
@@ -441,7 +459,11 @@ function finder(auto) {
   delete $('fpanel').dataset.invalid;
   $('fwork').innerHTML = work;
   out.innerHTML = html;
-  out.querySelectorAll('.chip').forEach(c => c.onclick = () => { slider.value = c.dataset.y; render(); });
+  const ms = $('mslider');
+  if (ms) ms.addEventListener('input', () => {
+    const ys = [...document.querySelectorAll('.mticks i')].map(i => +i.dataset.y);
+    slider.value = ys[+ms.value]; renderCore();
+  });
   if (auto && years.length) {
     slider.value = years.reduce((a, b) => Math.abs(b - cur) < Math.abs(a - cur) ? b : a);
   }
