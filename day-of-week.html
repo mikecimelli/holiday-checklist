@@ -25,6 +25,9 @@
   .btns { gap:8px; }
   .btns button { min-width:44px; min-height:44px; }
   .mid { display:flex; gap:8px; align-items:center; }
+  .dateh { flex-wrap:nowrap; align-items:center; }
+  .jump { color:var(--accent,#1b4fa0); border-color:#1b4fa0; font-weight:700; }
+  .jump:disabled { opacity:.35; }
   #yearbox { width:86px; min-height:44px; padding:8px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:16px; text-align:center; background:#fff; color:var(--ink); }
   button.small { font-size:14px; padding:8px 14px; min-height:44px; }
   .actions { display:flex; align-items:center; gap:10px; margin-top:10px; }
@@ -136,14 +139,14 @@
   <h1>Year Magic Number</h1>
   <div class="year" id="year"></div>
   <input type="range" id="slider" min="1900" max="2099" value="1958">
-  <div class="btns"><button id="prev" aria-label="Previous year">&minus;</button><div class="mid"><input id="yearbox" type="number" min="1900" max="2099" aria-label="Year, 1900 to 2099" title="Type a year from 1900 to 2099 and press Enter"><button id="today" class="small">Today</button></div><button id="next" aria-label="Next year">+</button></div>
+  <div class="btns"><button id="prev" aria-label="Previous year">&minus;</button><div class="mid"><button id="jprev" class="jump" aria-label="Previous matching year">&laquo;</button><input id="yearbox" type="number" min="1900" max="2099" aria-label="Year, 1900 to 2099" title="Type a year from 1900 to 2099 and press Enter"><button id="jnext" class="jump" aria-label="Next matching year">&raquo;</button></div><button id="next" aria-label="Next year">+</button></div>
 
   <div class="result">
     <div class="box"><div class="lab">Magic number</div><div class="val" id="mn"></div></div>
     <div class="box"><div class="lab">MN day</div><div class="day" id="day"></div></div>
   </div>
 
-  <div class="hrow dateh"><h1>Or choose a day and month</h1></div>
+  <div class="hrow dateh"><h1>Or choose a day and month</h1><button id="today" class="small">Today</button></div>
   <div class="drow"><label for="fws">Weekday</label><input type="range" id="fws" min="0" max="6" value="4" aria-label="Day of the week slider"><select id="fw" aria-label="Day of the week"></select></div>
   <div class="drow"><label for="fds">Day</label><input type="range" id="fds" min="1" max="31" value="4" aria-label="Day of the month slider"><input id="fd" type="number" min="1" max="31" value="4" aria-label="Day of the month"></div>
   <div class="drow"><label for="fms">Month</label><input type="range" id="fms" min="0" max="11" value="3" aria-label="Month slider"><select id="fm" aria-label="Month"></select></div>
@@ -300,6 +303,7 @@ function renderCore() {
   if (document.activeElement !== $('yearbox')) $('yearbox').value = year;
   slider.style.setProperty('--pct', ((year - 1900) / 199 * 100) + '%');
   updateDateSliders();
+  if (typeof finderReady !== 'undefined' && finderReady) updateJumpButtons();
   $('x').textContent = x;
   $('q').textContent = q;
   $('sum').textContent = `3 + ${x} + ${q}`;
@@ -463,6 +467,28 @@ function goToday() {
   finderReady = true;
   syncFinder();
 }
+// Jump buttons: previous/next year where the chosen date falls on the same weekday
+// (Mar-Dec: same MN; Jan/Feb: leap-adjusted years are included). Fallback: same MN and leap status.
+function jumpTargets() {
+  const y = +slider.value, L = isLeap(y) ? 1 : 0;
+  const d = +$('fd').value, m = +$('fm').value;
+  let list;
+  if (Number.isInteger(d) && d >= 1 && d <= MDAYS[m] && !(m === 1 && d === 29 && !L)) {
+    list = matchingYears(mod7(mnOf(y) + d - DD[L][m]), d, m);
+  } else {
+    list = []; for (let k = 1900; k <= 2099; k++) if (mnOf(k) === mnOf(y) && isLeap(k) === isLeap(y)) list.push(k);
+  }
+  return { prev: list.filter(k => k < y).pop(), next: list.find(k => k > y) };
+}
+function updateJumpButtons() {
+  const t = jumpTargets();
+  [['jprev', t.prev, 'Previous'], ['jnext', t.next, 'Next']].forEach(([id, v, w]) => {
+    const b = $(id); b.disabled = !v; b.dataset.y = v || '';
+    b.title = v ? w + ' matching year: ' + v : 'No ' + w.toLowerCase() + ' matching year';
+  });
+}
+$('jprev').onclick = () => { if ($('jprev').dataset.y) { slider.value = $('jprev').dataset.y; render(); } };
+$('jnext').onclick = () => { if ($('jnext').dataset.y) { slider.value = $('jnext').dataset.y; render(); } };
 $('today').onclick = goToday;
 goToday();
 
